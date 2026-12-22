@@ -1,0 +1,3080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Ambassadors of Paintball: Alien Invasion</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23e63946' stroke='%23ffd447' stroke-width='3'/%3E%3Ccircle cx='11' cy='11' r='4' fill='%23fff' opacity='0.75'/%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #14221a;
+    font-family: 'Trebuchet MS', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: #f4f7f5;
+  }
+  #game-wrap {
+    position: relative; width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 45%, #233c2d 0%, #101b14 100%);
+    overflow: hidden;
+  }
+  canvas#game {
+    display: block;
+    width: 100%; height: 100%;
+    max-width: 100vw; max-height: 100vh;
+    cursor: crosshair;
+    touch-action: none;
+  }
+
+  /* Overlay containers */
+  .overlay {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    padding: 12px;
+    pointer-events: auto;
+    background: rgba(12, 22, 16, 0.56);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    z-index: 30;
+    transition: opacity 0.2s ease;
+  }
+  .overlay.hidden { display: none; }
+
+  .panel {
+    width: 100%; max-width: 780px; max-height: 96vh; overflow-y: auto;
+    background: linear-gradient(175deg, rgba(25, 42, 33, 0.96) 0%, rgba(16, 28, 22, 0.97) 100%);
+    border: 2px solid rgba(255, 228, 122, 0.32);
+    border-radius: 20px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255,255,255,0.12);
+    padding: 18px 24px;
+  }
+  .panel-narrow { max-width: 560px; }
+
+  .brand-kicker {
+    display: inline-block;
+    font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase;
+    color: #16241c; background: #ffd447;
+    padding: 4px 10px; border-radius: 999px; margin-bottom: 10px;
+  }
+  h1.title {
+    font-size: clamp(26px, 4.4vw, 42px);
+    line-height: 1.04; letter-spacing: -0.02em; font-weight: 900;
+    color: #ffffff;
+    text-shadow: 0 3px 0 rgba(0,0,0,0.4);
+  }
+  .subtitle {
+    margin-top: 6px; font-size: 14px; color: #b9cfc0; line-height: 1.4;
+  }
+
+  .mode-row {
+    display: flex; gap: 10px; flex-wrap: wrap; margin: 18px 0 14px;
+  }
+  .mode-btn {
+    flex: 1 1 180px;
+    padding: 12px 14px; border-radius: 12px; cursor: pointer;
+    border: 2px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.06);
+    color: #e9f2ec; text-align: left;
+    transition: transform 0.12s, background 0.15s, border-color 0.15s;
+  }
+  .mode-btn:hover { background: rgba(255,255,255,0.12); transform: translateY(-1px); }
+  .mode-btn.active {
+    background: rgba(255, 212, 71, 0.16);
+    border-color: #ffd447;
+  }
+  .mode-btn strong { display: block; font-size: 14px; margin-bottom: 2px; }
+  .mode-btn span { font-size: 12px; color: #b8ccc0; }
+
+  .cta-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  .btn {
+    border: none; border-radius: 12px; padding: 12px 20px;
+    font-size: 14px; font-weight: 800; letter-spacing: 0.02em;
+    cursor: pointer; transition: transform 0.12s, filter 0.15s, box-shadow 0.15s;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary {
+    background: linear-gradient(180deg, #ffe066 0%, #f5b700 100%);
+    color: #1a231c;
+    box-shadow: 0 4px 0 #a87b00, 0 8px 20px rgba(245,183,0,0.28);
+  }
+  .btn-water {
+    background: linear-gradient(180deg, #56ccf2 0%, #1d8cf8 100%);
+    color: #0b1c2c;
+    box-shadow: 0 4px 0 #10559c, 0 8px 20px rgba(29,140,248,0.28);
+  }
+  .btn-secondary {
+    background: rgba(255,255,255,0.1); color: #eef5f0;
+    border: 1px solid rgba(255,255,255,0.18);
+  }
+  .btn-danger {
+    background: linear-gradient(180deg, #ff6b6b 0%, #d63031 100%); color: #fff;
+    box-shadow: 0 4px 0 #8a1c1c;
+  }
+  .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 9px; }
+
+  .section-label {
+    font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;
+    color: #93b09c; margin: 14px 0 8px;
+  }
+
+  .mission-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+    gap: 8px;
+  }
+  .mission-card {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 12px; padding: 10px 11px; cursor: pointer;
+    text-align: left; color: #f0f5f2;
+    transition: transform 0.12s, border-color 0.15s, background 0.15s;
+  }
+  .mission-card:hover { background: rgba(255,255,255,0.11); border-color: #ffd447; transform: translateY(-1px); }
+  .mission-card.done { border-color: rgba(46, 204, 113, 0.55); background: rgba(46, 204, 113, 0.1); }
+  .mission-card .ep { font-size: 11px; font-weight: 800; color: #ffd447; display: flex; justify-content: space-between; }
+  .mission-card .mtitle { font-size: 13px; font-weight: 800; margin: 3px 0; line-height: 1.2; }
+  .mission-card .munlock { font-size: 11px; color: #a8c0b1; }
+
+  .roster-strip {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 8px;
+  }
+  .roster-pill {
+    display: flex; align-items: center; gap: 9px;
+    background: rgba(0,0,0,0.22); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 11px; padding: 8px 10px;
+  }
+  .swatch-dot {
+    width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0;
+    border: 2px solid rgba(255,255,255,0.85);
+  }
+  .roster-pill .name { font-size: 12px; font-weight: 800; line-height: 1.15; }
+  .roster-pill .role { font-size: 11px; color: #a8c0b1; }
+
+  .controls-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px;
+    font-size: 12px; color: #c7d9cd; margin-top: 10px;
+    background: rgba(0,0,0,0.22); border-radius: 12px; padding: 12px 14px;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .controls-grid kbd {
+    background: rgba(255,255,255,0.14); color: #fff;
+    padding: 1px 6px; border-radius: 5px; font-size: 11px; font-weight: 700;
+    border: 1px solid rgba(255,255,255,0.2);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  /* In-game HUD */
+  #hud {
+    position: absolute; inset: 0; pointer-events: none; z-index: 15;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 10px 12px;
+  }
+  #hud.hidden { display: none; }
+
+  .hud-top {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: nowrap;
+  }
+  .heroes-bar {
+    display: flex; gap: 6px; flex-wrap: wrap; pointer-events: auto;
+  }
+  .hero-chip {
+    display: flex; align-items: center; gap: 7px;
+    padding: 6px 9px; border-radius: 11px;
+    background: rgba(14, 24, 18, 0.82);
+    border: 2px solid rgba(255,255,255,0.14);
+    cursor: pointer; min-width: 112px;
+    backdrop-filter: blur(4px);
+    transition: border-color 0.15s, transform 0.12s;
+  }
+  .hero-chip.active {
+    border-color: #ffd447;
+    background: rgba(24, 40, 30, 0.92);
+    transform: translateY(-1px);
+  }
+  .hero-chip.p2 {
+    border-color: #38bdf8;
+  }
+  .hero-chip.down { opacity: 0.48; }
+  .hero-meta { flex: 1; min-width: 0; }
+  .hero-meta .hn { font-size: 11px; font-weight: 900; display: flex; justify-content: space-between; gap: 4px; }
+  .hero-meta .hbadge { font-size: 10px; color: #ffd447; font-weight: 800; }
+  .bar-track {
+    height: 6px; border-radius: 99px; background: rgba(255,255,255,0.15);
+    overflow: hidden; margin-top: 3px;
+  }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width 0.12s; }
+  .cd-track { height: 3px; border-radius: 99px; background: rgba(255,255,255,0.12); overflow: hidden; margin-top: 2px; }
+  .cd-fill { height: 100%; background: #ffd447; }
+
+  .hud-center {
+    text-align: center; flex: 1; min-width: 160px; max-width: 390px;
+  }
+  .mission-pill {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 6px 14px; border-radius: 999px;
+    background: rgba(14, 24, 18, 0.84);
+    border: 1px solid rgba(255,255,255,0.16);
+    font-size: 12px; font-weight: 800;
+    backdrop-filter: blur(4px);
+    white-space: nowrap;
+  }
+  .mission-pill .dot-sep { opacity: 0.4; }
+  .mission-pill .aqua { color: #56ccf2; }
+  .mission-pill .gold { color: #ffd447; }
+
+  #boss-bar-wrap {
+    margin: 6px auto 0; max-width: 340px;
+    background: rgba(14, 24, 18, 0.9);
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 10px; padding: 5px 10px;
+    display: none;
+  }
+  #boss-bar-wrap.show { display: block; }
+  #boss-bar-name { font-size: 11px; font-weight: 900; letter-spacing: 0.04em; display: flex; justify-content: space-between; margin-bottom: 3px; }
+  #boss-layers { display: flex; gap: 4px; }
+  .boss-layer-seg { flex: 1; height: 9px; border-radius: 5px; border: 1px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.08); overflow: hidden; }
+  .boss-layer-fill { height: 100%; transition: width 0.1s; }
+
+  .hud-right {
+    display: flex; align-items: center; gap: 6px; pointer-events: auto;
+  }
+  .stat-pill {
+    padding: 6px 10px; border-radius: 10px;
+    background: rgba(14, 24, 18, 0.84);
+    border: 1px solid rgba(255,255,255,0.15);
+    font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .icon-btn {
+    min-width: 36px; height: 34px; padding: 0 6px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(14, 24, 18, 0.84); color: #eef5f0;
+    cursor: pointer; font-size: 13px; font-weight: 800; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .icon-btn:hover { border-color: #ffd447; background: rgba(34, 52, 42, 0.94); }
+
+  /* Bottom HUD */
+  .hud-bottom {
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 10px;
+  }
+  #kipita-toast {
+    max-width: 310px;
+    background: rgba(13, 25, 32, 0.88);
+    border: 1px solid rgba(86, 204, 242, 0.45);
+    border-radius: 12px; padding: 8px 12px;
+    display: flex; gap: 9px; align-items: flex-start;
+    backdrop-filter: blur(4px);
+    transition: opacity 0.25s, transform 0.25s;
+  }
+  #kipita-toast.faded { opacity: 0.45; }
+  .kipita-badge {
+    width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+    background: linear-gradient(135deg, #56ccf2, #1d8cf8);
+    color: #0b1c2c; font-weight: 900; font-size: 13px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .kipita-text { font-size: 12px; line-height: 1.3; color: #e4f4fa; }
+  .kipita-text strong { color: #7ee2ff; display: block; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 1px; }
+
+  .hopper-bar {
+    display: flex; gap: 5px; align-items: center;
+    background: rgba(14, 24, 18, 0.88);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 14px; padding: 6px 8px;
+    pointer-events: auto;
+    backdrop-filter: blur(5px);
+    flex-wrap: wrap; justify-content: center;
+  }
+  .pod-btn {
+    position: relative;
+    min-width: 48px; height: 46px; padding: 4px 6px;
+    border-radius: 10px; border: 2px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.06);
+    color: #f3f7f4; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    transition: transform 0.1s, border-color 0.12s, background 0.12s;
+  }
+  .pod-btn:hover { background: rgba(255,255,255,0.14); }
+  .pod-btn.selected {
+    border-color: #ffd447; background: rgba(255,212,71,0.18);
+    transform: translateY(-2px);
+  }
+  .pod-btn.locked { opacity: 0.3; cursor: not-allowed; }
+  .pod-orb {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.85);
+    box-shadow: inset -3px -3px 6px rgba(0,0,0,0.3);
+  }
+  .pod-label { font-size: 10px; font-weight: 800; line-height: 1; }
+  .pod-key {
+    position: absolute; top: 2px; left: 4px; font-size: 9px; font-weight: 900; opacity: 0.72;
+  }
+  .pod-divider { width: 1px; height: 32px; background: rgba(255,255,255,0.18); margin: 0 2px; }
+
+  .action-hints {
+    display: flex; gap: 6px; pointer-events: auto; align-items: center;
+  }
+  .action-pill {
+    padding: 7px 11px; border-radius: 10px;
+    background: rgba(14, 24, 18, 0.86);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: #eef5f0; font-size: 11px; font-weight: 800;
+    cursor: pointer; white-space: nowrap;
+  }
+  .action-pill:hover { border-color: #ffd447; }
+  .action-pill.water { border-color: rgba(86,204,242,0.55); color: #7ee2ff; }
+  .action-pill.visor { border-color: rgba(255,212,71,0.55); color: #ffe066; }
+
+  /* Briefing / Ending cards */
+  .lesson-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 11px; border-radius: 999px;
+    background: rgba(46, 204, 113, 0.18); border: 1px solid rgba(46, 204, 113, 0.5);
+    color: #82f3ae; font-size: 12px; font-weight: 800; margin: 10px 0;
+  }
+  .unlock-box {
+    display: flex; align-items: center; gap: 12px;
+    background: rgba(255, 212, 71, 0.12);
+    border: 1px solid rgba(255, 212, 71, 0.45);
+    border-radius: 12px; padding: 10px 14px; margin: 12px 0;
+  }
+  .unlock-orb {
+    width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+    border: 3px solid #fff;
+  }
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0;
+  }
+  .stat-card {
+    background: rgba(0,0,0,0.24); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 11px; padding: 10px; text-align: center;
+  }
+  .stat-card .v { font-size: 22px; font-weight: 900; color: #ffd447; font-variant-numeric: tabular-nums; }
+  .stat-card .k { font-size: 11px; color: #a8c0b1; margin-top: 2px; }
+  .brief-dialog {
+    background: rgba(0,0,0,0.25); border-left: 4px solid #56ccf2;
+    border-radius: 10px; padding: 12px 14px; margin: 12px 0;
+    font-size: 14px; line-height: 1.48; color: #edf4f0;
+  }
+  .brief-dialog .speaker { font-size: 11px; font-weight: 900; color: #7ee2ff; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+
+  .combo-legend {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; font-size: 11px;
+  }
+  .combo-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 8px; border-radius: 8px;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
+  }
+  .mini-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; border: 1px solid rgba(255,255,255,0.8); }
+
+  /* Mobile compact tweaks */
+  @media (max-width: 720px) {
+    .panel { padding: 16px 16px; }
+    .hero-chip { min-width: 86px; padding: 4px 6px; }
+    .hero-chip .hbadge { display: none; }
+    #kipita-toast { display: none; }
+    .pod-btn { min-width: 38px; height: 40px; padding: 2px 4px; }
+    .pod-label { font-size: 9px; }
+    .hud-center { display: none; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .action-hints { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="game-wrap">
+  <canvas id="game"></canvas>
+
+  <!-- LIVE IN-GAME HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="heroes-bar" id="heroes-bar"></div>
+      <div class="hud-center">
+        <div class="mission-pill" id="mission-pill">
+          <span class="gold" id="hud-ep">EP 1</span>
+          <span class="dot-sep">|</span>
+          <span id="hud-splurfs">Splurfs: 0</span>
+          <span class="dot-sep">|</span>
+          <span class="aqua" id="hud-rescued">💧 0</span>
+        </div>
+        <div id="boss-bar-wrap">
+          <div id="boss-bar-name"><span id="boss-name-text">KING SPLURF DO-DO</span><span id="boss-layer-hint"></span></div>
+          <div id="boss-layers"></div>
+        </div>
+      </div>
+      <div class="hud-right">
+        <div class="stat-pill" id="hud-score">0</div>
+        <button class="icon-btn" id="btn-mute" title="Toggle Sound"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg></button>
+        <button class="icon-btn" id="btn-pause" title="Menu / Pause"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg></button>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div id="kipita-toast">
+        <div class="kipita-badge">K</div>
+        <div class="kipita-text">
+          <strong id="kipita-speaker">Kipita AI</strong>
+          <span id="kipita-msg">Mask visor online! Match each Splurf's glowing color!</span>
+        </div>
+      </div>
+      <div class="hopper-bar" id="hopper-bar"></div>
+      <div class="action-hints">
+        <button class="action-pill visor" id="btn-scan" title="Kipita Scan Pulse (V)">📡 SCAN [V]</button>
+        <button class="action-pill water" id="btn-water" title="Toss Water Pod (E)">💧 H₂O [E]</button>
+        <button class="action-pill" id="btn-power" title="Hero Power (Space)">⚡ PWR [SPC]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TITLE / MENU OVERLAY -->
+  <div class="overlay" id="screen-title">
+    <div class="panel">
+      <span class="brand-kicker">Ambassadors of Paintball · The Young Guns</span>
+      <h1 class="title">ALIEN INVASION</h1>
+      <p class="subtitle">
+        Three paintball-loving brothers. One baby-genius sister engineer. Top-secret bonded masks that reveal the <strong>Splurfs</strong> hiding in plain sight to steal Earth's water.
+      </p>
+
+      <div class="mode-row">
+        <button class="mode-btn active" id="mode-1p">
+          <strong>🎮 1-Player Story Squad</strong>
+          <span>Control any brother (Tab to switch) with 2 smart AI brothers backing you up!</span>
+        </button>
+        <button class="mode-btn" id="mode-2p">
+          <strong>🤝 2-Player Local Co-op</strong>
+          <span>P1: WASD + Mouse · P2: Arrows + Enter/Slash. Trigger color-mix combos together!</span>
+        </button>
+      </div>
+
+      <div class="cta-row">
+        <button class="btn btn-primary" id="btn-play-story">▶ PLAY EPISODE 1: THE CRATE</button>
+        <button class="btn btn-water" id="btn-play-arcade">⚡ SPEEDBALL ARCADE (ALL COLORS)</button>
+        <button class="btn btn-secondary" id="btn-toggle-help">⌨ Controls & Color Guide</button>
+      </div>
+
+      <div id="help-drawer" style="display:none; margin-bottom: 12px;">
+        <div class="controls-grid">
+          <div>
+            <strong>Player 1 (Mouse + Keyboard)</strong><br/>
+            Move: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · Aim & Shoot: <kbd>Mouse</kbd><br/>
+            Switch Hero (1P): <kbd>Tab</kbd> or <kbd>Q</kbd><br/>
+            Pod Colors: <kbd>1</kbd>–<kbd>7</kbd> or scroll wheel<br/>
+            Water Pod Rescue: <kbd>E</kbd> (or <kbd>W</kbd> pod button)<br/>
+            Hero Power: <kbd>Space</kbd> / <kbd>Right-Click</kbd><br/>
+            Kipita Visor Scan: <kbd>V</kbd>
+          </div>
+          <div>
+            <strong>Player 2 (Local Co-op)</strong><br/>
+            Move: <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd><br/>
+            Auto-Aim Fire: <kbd>Enter</kbd> or <kbd>/</kbd><br/>
+            Cycle Pod Color: <kbd>,</kbd> and <kbd>.</kbd><br/>
+            Water Pod Rescue: <kbd>M</kbd><br/>
+            Hero Power: <kbd>Right Shift</kbd><br/>
+            <em>Walk into the yellow <strong>Tested Lemonade</strong> stand to heal & recharge!</em>
+          </div>
+        </div>
+        <div class="combo-legend">
+          <span class="combo-chip"><span class="mini-dot" style="background:#e63946"></span> Red = Blaze</span>
+          <span class="combo-chip"><span class="mini-dot" style="background:#1d8cf8"></span> Blue = Frost</span>
+          <span class="combo-chip"><span class="mini-dot" style="background:#1e242b; border-color:#7fdbff"></span> Black = Shade</span>
+          <span class="combo-chip"><span class="mini-dot" style="background:#f4c430"></span> Yellow = Zap</span>
+          <span class="combo-chip"><span class="mini-dot" style="background:#e63946"></span>+<span class="mini-dot" style="background:#1d8cf8"></span>=<span class="mini-dot" style="background:#8e44ad"></span> Purple Boss</span>
+          <span class="combo-chip"><span class="mini-dot" style="background:#1d8cf8"></span>+<span class="mini-dot" style="background:#f4c430"></span>=<span class="mini-dot" style="background:#2ecc71"></span> Green Slime</span>
+          <span class="combo-chip"><span class="mini-dot" style="background:conic-gradient(#e63946,#f4c430,#2ecc71,#1d8cf8,#8e44ad,#e63946)"></span> Prism = King Do-Do</span>
+        </div>
+      </div>
+
+      <div class="section-label">Season 1 Episodes — Click Any Mission</div>
+      <div class="mission-grid" id="mission-grid"></div>
+
+      <div class="section-label">The Young Guns Squad</div>
+      <div class="roster-strip">
+        <div class="roster-pill">
+          <div class="swatch-dot" style="background:#1e242b; border-color:#7fdbff"></div>
+          <div><div class="name">E.T. (Solomon, 14)</div><div class="role">Night Vision · Black Tornado</div></div>
+        </div>
+        <div class="roster-pill">
+          <div class="swatch-dot" style="background:#e63946"></div>
+          <div><div class="name">Little Red (Daniel, 12)</div><div class="role">Thermal · Heat-Seeking Burst</div></div>
+        </div>
+        <div class="roster-pill">
+          <div class="swatch-dot" style="background:#1d8cf8"></div>
+          <div><div class="name">Turbo (Ezra, 8)</div><div class="role">Super Speed · Water Pods</div></div>
+        </div>
+        <div class="roster-pill">
+          <div class="swatch-dot" style="background:#f4c430"></div>
+          <div><div class="name">Princess Cupcake (6)</div><div class="role">Engineer · Built Kipita AI</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MISSION BRIEFING OVERLAY -->
+  <div class="overlay hidden" id="screen-brief">
+    <div class="panel panel-narrow">
+      <span class="brand-kicker" id="brief-ep">EPISODE 1</span>
+      <h1 class="title" id="brief-title" style="font-size:30px;">The Crate</h1>
+      <div class="subtitle" id="brief-arena">Scenario Paintball Field</div>
+      <div class="brief-dialog">
+        <div class="speaker" id="brief-speaker">Kipita AI Alert</div>
+        <div id="brief-text"></div>
+      </div>
+      <div id="brief-unlock-container"></div>
+      <div class="lesson-tag" id="brief-lesson">Lesson: Teamwork</div>
+      <div class="cta-row" style="margin-top:14px; margin-bottom:0;">
+        <button class="btn btn-primary" id="btn-start-mission">🎯 LAUNCH MISSION</button>
+        <button class="btn btn-secondary" id="btn-brief-back">Back</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAUSE OVERLAY -->
+  <div class="overlay hidden" id="screen-pause">
+    <div class="panel panel-narrow" style="text-align:center;">
+      <span class="brand-kicker">Tested Lemonade Break</span>
+      <h1 class="title" style="font-size:30px; margin-bottom:8px;">Game Paused</h1>
+      <p class="subtitle" style="margin-bottom:18px;">Hydrate, check your visor, and get back out on the field!</p>
+      <div class="cta-row" style="justify-content:center; margin-bottom:0;">
+        <button class="btn btn-primary" id="btn-resume">▶ Resume</button>
+        <button class="btn btn-secondary" id="btn-restart-mission">↻ Restart Mission</button>
+        <button class="btn btn-secondary" id="btn-pause-menu">⌂ Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MISSION RESULT OVERLAY -->
+  <div class="overlay hidden" id="screen-result">
+    <div class="panel panel-narrow">
+      <span class="brand-kicker" id="res-kicker">Mission Complete!</span>
+      <h1 class="title" id="res-title" style="font-size:30px;">Victory!</h1>
+      <div class="lesson-tag" id="res-lesson">Lesson: Teamwork</div>
+      <div class="brief-dialog">
+        <div class="speaker" id="res-speaker">Princess Cupcake · Lab Report</div>
+        <div id="res-text"></div>
+      </div>
+      <div id="res-unlock-container"></div>
+      <div class="stats-grid" id="res-stats"></div>
+      <div id="finale-choices" style="display:none; margin: 14px 0;">
+        <div class="section-label" style="margin-top:0;">Choose Earth's Response to King Splurf Do-Do:</div>
+        <div class="cta-row" style="margin-bottom:0;">
+          <button class="btn btn-water" id="btn-choice-share" style="flex:1;">💧 Share Water with Planet Splurf (Goodwill)</button>
+          <button class="btn btn-secondary" id="btn-choice-seal" style="flex:1;">🛡 Seal the Portal</button>
+        </div>
+      </div>
+      <div class="cta-row" id="res-normal-actions" style="margin-bottom:0;">
+        <button class="btn btn-primary" id="btn-next-mission">▶ Next Episode</button>
+        <button class="btn btn-secondary" id="btn-retry-mission">↻ Replay</button>
+        <button class="btn btn-secondary" id="btn-res-menu">⌂ Menu</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+// ============================================================
+// CONSTANTS & COLOR DEFINITIONS
+// ============================================================
+const WORLD_W = 1280;
+const WORLD_H = 760;
+const FIELD = { x: 38, y: 38, w: WORLD_W - 76, h: WORLD_H - 76 };
+
+const COLORS = {
+  red:    { id:'red',    hex:'#e63946', glow:'#ff6b78', dark:'#9e1b27', name:'Red',    type:'Blaze',  mood:'Angry',       icon:'🔥', key:'1' },
+  blue:   { id:'blue',   hex:'#1d8cf8', glow:'#6ec2ff', dark:'#0d4c91', name:'Blue',   type:'Frost',  mood:'Cold-Hearted',icon:'❄',  key:'2' },
+  black:  { id:'black',  hex:'#222831', glow:'#7fdbff', dark:'#0d1014', name:'Black',  type:'Shade',  mood:'Sneaky',      icon:'👁',  key:'3' },
+  yellow: { id:'yellow', hex:'#f4c430', glow:'#ffe678', dark:'#a47c08', name:'Yellow', type:'Zap',    mood:'Panicky',     icon:'⚡', key:'4' },
+  purple: { id:'purple', hex:'#8e44ad', glow:'#d18cff', dark:'#52206a', name:'Purple', type:'Boss',   mood:'Bossy',       icon:'♛',  key:'5' },
+  green:  { id:'green',  hex:'#2ecc71', glow:'#7dffb3', dark:'#177840', name:'Green',  type:'Slime',  mood:'Greedy',      icon:'☣',  key:'6' },
+  prism:  { id:'prism',  hex:'#ff79c6', glow:'#ffffff', dark:'#3d2c8d', name:'Prism',  type:'King',   mood:'Shifting',    icon:'✦',  key:'7' },
+  water:  { id:'water',  hex:'#38bdf8', glow:'#a5e8ff', dark:'#0284c7', name:'H₂O',    type:'Water',  mood:'Hydrate',     icon:'💧', key:'E' }
+};
+const POD_ORDER = ['red', 'blue', 'black', 'yellow', 'purple', 'green', 'prism'];
+const MIX_RECIPES = {
+  purple: ['red', 'blue'],
+  green: ['blue', 'yellow']
+};
+const GOOBAH_RAW = ['GOOBAH!', 'GOBB!', 'SPLURK!', 'BLORGH!', 'ZORPA!', 'GLUB!'];
+const GOOBAH_TRANS = ['(Water...)', '(So thirsty!)', '(Save Splurf!)', '(Dry world...)', '(Need rain!)'];
+
+// ============================================================
+// STORY EPISODES (All 8 key missions from Season 1 Outline)
+// ============================================================
+const MISSIONS = [
+  {
+    id: 1, ep: 'EP 1', title: 'The Crate', arena: 'Sunlit Scenario Field',
+    theme: 'scenario', unlock: ['red','blue','black'], unlockLabel: 'Starter Pods: Red, Blue & Black',
+    unlockColor: 'red', lesson: 'Everyone Has a Role',
+    speaker: 'Kipita AI (Mask Boot-Up)',
+    brief: 'A federal truck dropped a glowing crate on the way to the scenario field! Put on your bonded masks—you can finally see glowing Splurfs hiding among ordinary paintball players. Match their color to pop them off!',
+    requireWater: false, darkMode: false, miaChance: 0, translated: false,
+    standPos: { x: 104, y: 380 },
+    bunkers: [
+      { x: 560, y: 336, w: 160, h: 88, kind: 'crate', label: 'TOP SECRET' },
+      { x: 350, y: 180, w: 120, h: 52, kind: 'wood' },
+      { x: 350, y: 528, w: 120, h: 52, kind: 'wood' },
+      { x: 820, y: 180, w: 120, h: 52, kind: 'wood' },
+      { x: 820, y: 528, w: 120, h: 52, kind: 'wood' },
+      { x: 1020, y: 330, w: 68, h: 100, kind: 'barrel' }
+    ],
+    waves: [
+      [ {c:'red', r:'grunt', n:3, disguise:true}, {c:'blue', r:'grunt', n:2} ],
+      [ {c:'red', r:'grunt', n:2}, {c:'blue', r:'grunt', n:2}, {c:'black', r:'grunt', n:2, disguise:true} ]
+    ],
+    outro: 'The Ambassadors of Paintball swore you in as the Young Guns! And Talia just built Kipita in her lab—every hero on the team matters!'
+  },
+  {
+    id: 2, ep: 'EP 2', title: 'Seeing Red', arena: 'Redwood Scenario Arena',
+    theme: 'woods', unlock: [], unlockLabel: null,
+    lesson: 'Self-Control & Smart Cover',
+    speaker: 'Kipita AI · Tactical Alert',
+    brief: 'A swarm of angry Blaze Splurfs is rushing the scenario field, throwing heat blasts! Little Red loves charging straight in—use bunkers for cover and pick your shots carefully.',
+    requireWater: false, darkMode: false, miaChance: 0, translated: false,
+    standPos: { x: 104, y: 380 },
+    bunkers: [
+      { x: 300, y: 210, w: 110, h: 56, kind: 'wood' },
+      { x: 300, y: 494, w: 110, h: 56, kind: 'wood' },
+      { x: 560, y: 130, w: 160, h: 52, kind: 'wood' },
+      { x: 560, y: 578, w: 160, h: 52, kind: 'wood' },
+      { x: 590, y: 318, w: 100, h: 124, kind: 'crate', label: 'AMMO' },
+      { x: 870, y: 205, w: 80, h: 110, kind: 'barrel' },
+      { x: 870, y: 455, w: 80, h: 110, kind: 'barrel' }
+    ],
+    waves: [
+      [ {c:'red', r:'grunt', n:5}, {c:'black', r:'grunt', n:1} ],
+      [ {c:'red', r:'grunt', n:4}, {c:'red', r:'enforcer', n:2}, {c:'blue', r:'grunt', n:2} ]
+    ],
+    outro: 'Little Red learned that matching the color isn’t enough without a plan! Taking cover behind bunkers kept the whole squad standing.'
+  },
+  {
+    id: 3, ep: 'EP 3', title: 'Brain Freeze', arena: 'Frosted Outpost Field',
+    theme: 'frost', unlock: ['water'], unlockLabel: 'Unlocked: Turbo’s Water Pods (H₂O Rescue!)',
+    unlockColor: 'water', lesson: 'Take Care of Your Body — Drink Water',
+    speaker: 'Turbo & Cupcake',
+    brief: 'A Frost Splurf Enforcer froze the field with slippery ice patches! Popping a Splurf leaves the host weak—splash them with Turbo’s NEW WATER PODS [E] to hydrate and finish every rescue!',
+    requireWater: true, darkMode: false, miaChance: 0, translated: false,
+    standPos: { x: 104, y: 380 },
+    icePatches: [
+      { x: 500, y: 240, rx: 140, ry: 70 },
+      { x: 820, y: 480, rx: 150, ry: 85 },
+      { x: 650, y: 380, rx: 110, ry: 60 }
+    ],
+    bunkers: [
+      { x: 350, y: 155, w: 130, h: 52, kind: 'ice' },
+      { x: 350, y: 550, w: 130, h: 52, kind: 'ice' },
+      { x: 620, y: 260, w: 74, h: 74, kind: 'ice' },
+      { x: 620, y: 426, w: 74, h: 74, kind: 'ice' },
+      { x: 910, y: 190, w: 96, h: 120, kind: 'ice' },
+      { x: 910, y: 450, w: 96, h: 120, kind: 'ice' }
+    ],
+    waves: [
+      [ {c:'blue', r:'grunt', n:4}, {c:'red', r:'grunt', n:2} ],
+      [ {c:'blue', r:'enforcer', n:2}, {c:'blue', r:'grunt', n:3}, {c:'black', r:'grunt', n:1} ]
+    ],
+    outro: 'Awesome rescues! Removing the Splurf isn’t the final step—every host needs water to come back strong. Tested Lemonade agrees: hydrate!'
+  },
+  {
+    id: 4, ep: 'EP 4', title: 'Lights Out', arena: 'Night Operations Field',
+    theme: 'night', unlock: [], unlockLabel: null,
+    lesson: 'Responsibility & Trusting Your Team',
+    speaker: 'E.T. (Solomon)',
+    brief: 'Shade Splurfs killed the stadium lights! They go nearly invisible in the dark—use E.T.’s Night Vision cone (or press [V] to pulse Kipita’s radar!), pop them with Black paint, and watch out for Mia’s camera flash!',
+    requireWater: true, darkMode: true, miaChance: 0.45, translated: false,
+    standPos: { x: 104, y: 380 },
+    bunkers: [
+      { x: 340, y: 250, w: 90, h: 260, kind: 'wood' },
+      { x: 600, y: 140, w: 120, h: 72, kind: 'crate', label: 'GEN-1' },
+      { x: 600, y: 548, w: 120, h: 72, kind: 'crate', label: 'GEN-2' },
+      { x: 880, y: 250, w: 90, h: 260, kind: 'wood' },
+      { x: 1040, y: 140, w: 72, h: 90, kind: 'barrel' },
+      { x: 1040, y: 530, w: 72, h: 90, kind: 'barrel' }
+    ],
+    waves: [
+      [ {c:'black', r:'grunt', n:5, stealth:true}, {c:'red', r:'grunt', n:2} ],
+      [ {c:'black', r:'enforcer', n:2, stealth:true}, {c:'black', r:'grunt', n:3, stealth:true}, {c:'blue', r:'enforcer', n:1} ]
+    ],
+    outro: 'E.T. led the brothers through total darkness and kept the family’s secret safe from Mia’s camera. Responsibility means trusting your team!'
+  },
+  {
+    id: 5, ep: 'EP 5', title: 'Speedball Showdown', arena: 'Pro Speedball Tournament Turf',
+    theme: 'speedball', unlock: ['yellow'], unlockLabel: 'Unlocked: Yellow Pods (Counter Zap Splurfs!)',
+    unlockColor: 'yellow', lesson: 'Humility & Learning Something New',
+    speaker: 'Princess Cupcake',
+    brief: 'Welcome to your first speedball tournament! Fast inflatable bunkers, tighter lanes—and panicky Yellow Zap Splurfs! I rushed fresh YELLOW PODS [4] into your hoppers. Try out the new format!',
+    requireWater: true, darkMode: false, miaChance: 0.5, translated: false,
+    standPos: { x: 104, y: 380 },
+    bunkers: [
+      { x: 350, y: 150, w: 115, h: 52, kind: 'dorito' },
+      { x: 350, y: 558, w: 115, h: 52, kind: 'dorito' },
+      { x: 560, y: 348, w: 160, h: 64, kind: 'snake' },
+      { x: 575, y: 185, w: 130, h: 50, kind: 'can' },
+      { x: 575, y: 525, w: 130, h: 50, kind: 'can' },
+      { x: 830, y: 150, w: 115, h: 52, kind: 'dorito' },
+      { x: 830, y: 558, w: 115, h: 52, kind: 'dorito' },
+      { x: 1005, y: 332, w: 68, h: 96, kind: 'can' }
+    ],
+    waves: [
+      [ {c:'yellow', r:'grunt', n:4}, {c:'red', r:'grunt', n:2}, {c:'blue', r:'grunt', n:2} ],
+      [ {c:'yellow', r:'enforcer', n:2}, {c:'yellow', r:'grunt', n:3}, {c:'black', r:'grunt', n:2, stealth:true} ]
+    ],
+    outro: 'First speedball match in the books! Staying humble and learning new formats turned a chaotic tournament into a Young Guns victory!'
+  },
+  {
+    id: 6, ep: 'EP 6', title: 'Two Colors Are Better', arena: 'Tournament Finals Stadium',
+    theme: 'speedball', unlock: ['purple'], unlockLabel: 'Unlocked: Purple Pods + Red+Blue Color-Mix Combo!',
+    unlockColor: 'purple', lesson: 'Teamwork (Color Mixing!)',
+    speaker: 'Kipita AI · General Detected!',
+    brief: 'A Purple Boss Splurf General just took the field with LAYERED ARMOR! Hit Purple layers with PURPLE PODS [5]—OR land a RED + BLUE combo together for a HUGE Color-Mix Explosion!',
+    requireWater: true, darkMode: false, miaChance: 0.4, translated: false,
+    standPos: { x: 104, y: 380 },
+    bunkers: [
+      { x: 330, y: 310, w: 72, h: 140, kind: 'can' },
+      { x: 520, y: 165, w: 140, h: 52, kind: 'dorito' },
+      { x: 520, y: 543, w: 140, h: 52, kind: 'dorito' },
+      { x: 760, y: 270, w: 68, h: 220, kind: 'snake' },
+      { x: 960, y: 165, w: 120, h: 52, kind: 'dorito' },
+      { x: 960, y: 543, w: 120, h: 52, kind: 'dorito' }
+    ],
+    waves: [
+      [ {c:'purple', r:'grunt', n:2}, {c:'red', r:'grunt', n:2}, {c:'blue', r:'grunt', n:2} ],
+      [ {c:'purple', r:'general', name:'General Boss-Blob', layers:['purple','red','blue']}, {c:'yellow', r:'grunt', n:2}, {c:'red', r:'grunt', n:1} ]
+    ],
+    outro: 'Red + Blue makes Purple! That Color-Mix Combo peeled the General’s armor right off—proof that teamwork always beats going solo!'
+  },
+  {
+    id: 7, ep: 'EP 7', title: 'Dry Spell', arena: 'City Water Plant',
+    theme: 'plant', unlock: ['green'], unlockLabel: 'Unlocked: Green Pods + Goobah Gobb Translator!',
+    unlockColor: 'green', lesson: 'Understanding the Other Side',
+    speaker: 'Princess Cupcake · Breakthrough!',
+    brief: 'Greedy Green Slime Splurfs are sabotaging the city water plant! Use GREEN PODS [6] (or BLUE + YELLOW combo!). Wait… I just cracked Goobah Gobb! Read what the Splurfs are actually saying!',
+    requireWater: true, darkMode: false, miaChance: 0, translated: true,
+    standPos: { x: 104, y: 380 },
+    bunkers: [
+      { x: 350, y: 155, w: 96, h: 96, kind: 'tank' },
+      { x: 350, y: 509, w: 96, h: 96, kind: 'tank' },
+      { x: 615, y: 315, w: 120, h: 130, kind: 'tank' },
+      { x: 880, y: 155, w: 96, h: 96, kind: 'tank' },
+      { x: 880, y: 509, w: 96, h: 96, kind: 'tank' },
+      { x: 1030, y: 340, w: 72, h: 80, kind: 'barrel' }
+    ],
+    waves: [
+      [ {c:'green', r:'grunt', n:4}, {c:'blue', r:'grunt', n:2}, {c:'yellow', r:'grunt', n:2} ],
+      [ {c:'green', r:'general', name:'Foreman Splat-Slime', layers:['green','blue','yellow']}, {c:'green', r:'enforcer', n:2}, {c:'purple', r:'grunt', n:1} ]
+    ],
+    outro: 'Cupcake cracked Goobah Gobb: the Splurfs aren’t stealing water to be evil—their paintball-shaped home planet is dying of thirst!'
+  },
+  {
+    id: 8, ep: 'EP 8', title: 'King Splurf Do-Do', arena: 'Mothership Water Deck',
+    theme: 'mothership', unlock: ['prism'], unlockLabel: 'Unlocked: Cupcake’s Finale PRISM ROUND [7]!',
+    unlockColor: 'prism', lesson: 'Selflessness, Goodwill & Charity',
+    speaker: 'All Young Guns · Season Finale',
+    brief: 'King Splurf Do-Do descended from his mothership for one massive water heist! His colors shift mid-battle—use Cupcake’s PRISM ROUND [7] or match his glowing color together to stop the heist!',
+    requireWater: true, darkMode: false, miaChance: 0, translated: true,
+    standPos: { x: 104, y: 380 },
+    bunkers: [
+      { x: 370, y: 185, w: 84, h: 84, kind: 'pillar' },
+      { x: 370, y: 491, w: 84, h: 84, kind: 'pillar' },
+      { x: 640, y: 130, w: 120, h: 48, kind: 'pillar' },
+      { x: 640, y: 582, w: 120, h: 48, kind: 'pillar' },
+      { x: 880, y: 185, w: 84, h: 84, kind: 'pillar' },
+      { x: 880, y: 491, w: 84, h: 84, kind: 'pillar' }
+    ],
+    waves: [
+      [ {c:'red', r:'grunt', n:2}, {c:'blue', r:'grunt', n:2}, {c:'green', r:'grunt', n:1}, {c:'purple', r:'grunt', n:1} ],
+      [ {c:'prism', r:'king', name:'King Splurf Do-Do', layers:['red','yellow','green','blue','purple','black']}, {c:'black', r:'grunt', n:1, stealth:true}, {c:'yellow', r:'grunt', n:1} ]
+    ],
+    outro: 'You defeated King Splurf Do-Do and saved Earth’s water supply! Now comes the biggest choice of all…'
+  }
+];
+
+const ARCADE_MISSION = {
+  id: 99, ep: 'ARCADE', title: 'Endless Speedball', arena: 'Pro Speedball Tournament',
+  theme: 'speedball', unlock: ['red','blue','black','yellow','purple','green','prism','water'],
+  requireWater: true, darkMode: false, miaChance: 0.35, translated: true, endless: true,
+  standPos: { x: 104, y: 380 },
+  bunkers: [
+    { x: 350, y: 155, w: 115, h: 52, kind: 'dorito' },
+    { x: 350, y: 553, w: 115, h: 52, kind: 'dorito' },
+    { x: 560, y: 348, w: 160, h: 64, kind: 'snake' },
+    { x: 575, y: 190, w: 130, h: 48, kind: 'can' },
+    { x: 575, y: 522, w: 130, h: 48, kind: 'can' },
+    { x: 830, y: 155, w: 115, h: 52, kind: 'dorito' },
+    { x: 830, y: 553, w: 115, h: 52, kind: 'dorito' },
+    { x: 1005, y: 332, w: 68, h: 96, kind: 'can' }
+  ]
+};
+
+// ============================================================
+// SYNTHESIZED WEB AUDIO SOUND ENGINE
+// ============================================================
+class SoundFX {
+  constructor() {
+    this.ctx = null;
+    this.muted = false;
+  }
+  unlock() {
+    if (this.muted) return;
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(()=>{});
+  }
+  tone(freq, dur, type='sine', vol=0.08, endFreq=null, delay=0) {
+    if (this.muted || !this.ctx) return;
+    const t0 = this.ctx.currentTime + delay;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t0);
+    if (endFreq !== null) o.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(this.ctx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  shoot() { this.tone(320, 0.065, 'triangle', 0.07, 110); }
+  wrong() { this.tone(135, 0.09, 'sawtooth', 0.045, 78); }
+  hit() { this.tone(520, 0.07, 'square', 0.055, 220); }
+  pop() { this.tone(360, 0.12, 'triangle', 0.09, 760); this.tone(620, 0.1, 'sine', 0.06, 980, 0.03); }
+  combo() {
+    this.tone(440, 0.18, 'triangle', 0.09, 440, 0);
+    this.tone(554, 0.18, 'triangle', 0.09, 554, 0.05);
+    this.tone(659, 0.22, 'triangle', 0.1, 880, 0.1);
+  }
+  water() { this.tone(480, 0.15, 'sine', 0.08, 860); this.tone(720, 0.16, 'sine', 0.05, 1200, 0.05); }
+  rescue() {
+    [523, 659, 784, 1046].forEach((f,i) => this.tone(f, 0.16, 'sine', 0.075, f*1.02, i*0.055));
+  }
+  scan() { this.tone(640, 0.25, 'sine', 0.06, 1320); }
+  power() { this.tone(240, 0.22, 'sawtooth', 0.06, 620); this.tone(480, 0.25, 'triangle', 0.07, 920, 0.06); }
+  hurt() { this.tone(165, 0.14, 'sawtooth', 0.07, 65); }
+  lemonade() { this.tone(660, 0.12, 'sine', 0.06, 990); this.tone(880, 0.14, 'sine', 0.06, 1320, 0.08); }
+  victory() {
+    [523, 659, 784, 659, 1046].forEach((f,i) => this.tone(f, 0.24, 'triangle', 0.085, f, i*0.09));
+  }
+  fail() {
+    [392, 349, 311, 261].forEach((f,i) => this.tone(f, 0.24, 'sawtooth', 0.06, f*0.96, i*0.11));
+  }
+}
+const SFX = new SoundFX();
+
+// ============================================================
+// STATE & DOM REFERENCES
+// ============================================================
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const splatCanvas = document.createElement('canvas');
+splatCanvas.width = WORLD_W; splatCanvas.height = WORLD_H;
+const splatCtx = splatCanvas.getContext('2d');
+const darkCanvas = document.createElement('canvas');
+darkCanvas.width = WORLD_W; darkCanvas.height = WORLD_H;
+const darkCtx = darkCanvas.getContext('2d');
+
+const DOM = {
+  hud: document.getElementById('hud'),
+  heroesBar: document.getElementById('heroes-bar'),
+  hudEp: document.getElementById('hud-ep'),
+  hudSplurfs: document.getElementById('hud-splurfs'),
+  hudRescued: document.getElementById('hud-rescued'),
+  hudScore: document.getElementById('hud-score'),
+  bossWrap: document.getElementById('boss-bar-wrap'),
+  bossName: document.getElementById('boss-name-text'),
+  bossHint: document.getElementById('boss-layer-hint'),
+  bossLayers: document.getElementById('boss-layers'),
+  kipitaToast: document.getElementById('kipita-toast'),
+  kipitaSpeaker: document.getElementById('kipita-speaker'),
+  kipitaMsg: document.getElementById('kipita-msg'),
+  hopperBar: document.getElementById('hopper-bar'),
+  screenTitle: document.getElementById('screen-title'),
+  screenBrief: document.getElementById('screen-brief'),
+  screenPause: document.getElementById('screen-pause'),
+  screenResult: document.getElementById('screen-result'),
+  missionGrid: document.getElementById('mission-grid'),
+  helpDrawer: document.getElementById('help-drawer')
+};
+
+const state = {
+  mode: '1p',            // '1p' | '2p'
+  phase: 'title',        // 'title' | 'brief' | 'playing' | 'paused' | 'result'
+  isDemo: true,
+  mission: MISSIONS[0],
+  completedIds: new Set(),
+  unlockedColors: new Set(['red', 'blue', 'black']),
+  waveIdx: 0,
+  waveSpawnCooldown: 0,
+  score: 0,
+  rescuedCount: 0,
+  combosCount: 0,
+  shotsFired: 0,
+  shotsHit: 0,
+  waterShots: 0,
+  elapsed: 0,
+  shake: 0,
+  scanWave: null,        // {x,y,r,maxR,alpha}
+  miaEvent: null,        // {x,y,r,timer,flashed}
+  miaCooldown: 14,
+  kipitaTimer: 0,
+  demoTimer: 0,
+  p1HeroIdx: 1,          // Default Little Red
+  p2HeroIdx: 2,          // Default Turbo in 2P
+  p1Color: 'red',
+  p2Color: 'blue',
+  endlessWave: 1,
+  scale: 1, offX: 0, offY: 0,
+  heroes: [],
+  enemies: [],
+  hosts: [],             // dizzy hosts awaiting water rescue
+  projectiles: [],
+  particles: [],
+  floaters: [],
+  tornados: [],
+  lemonadeFlash: 0,
+  prismAngle: 0,
+  standCooldown: 0,
+  endingChoice: null
+};
+
+const input = {
+  keys: new Set(),
+  mouseX: WORLD_W / 2,
+  mouseY: WORLD_H / 2,
+  mouseDown: false
+};
+
+// Load saved progress safely
+try {
+  const saved = JSON.parse(localStorage.getItem('aop_save_v1') || 'null');
+  if (saved && Array.isArray(saved.completed)) {
+    saved.completed.forEach(id => state.completedIds.add(id));
+  }
+} catch {}
+function saveProgress() {
+  try {
+    localStorage.setItem('aop_save_v1', JSON.stringify({ completed: [...state.completedIds] }));
+  } catch {}
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const dist = (ax, ay, bx, by) => Math.hypot(bx - ax, by - ay);
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+function circleRectResolve(cx, cy, cr, r) {
+  const nx = clamp(cx, r.x, r.x + r.w);
+  const ny = clamp(cy, r.y, r.y + r.h);
+  const dx = cx - nx, dy = cy - ny;
+  const d = Math.hypot(dx, dy);
+  if (d < cr) {
+    if (d > 0.0001) {
+      const push = cr - d;
+      return { x: cx + (dx / d) * push, y: cy + (dy / d) * push, hit: true };
+    } else {
+      const left = Math.abs(cx - r.x), right = Math.abs(r.x + r.w - cx);
+      const top = Math.abs(cy - r.y), bot = Math.abs(r.y + r.h - cy);
+      const m = Math.min(left, right, top, bot);
+      if (m === left) return { x: r.x - cr, y: cy, hit: true };
+      if (m === right) return { x: r.x + r.w + cr, y: cy, hit: true };
+      if (m === top) return { x: cx, y: r.y - cr, hit: true };
+      return { x: cx, y: r.y + r.h + cr, hit: true };
+    }
+  }
+  return { x: cx, y: cy, hit: false };
+}
+
+function pointInRect(x, y, r) {
+  return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+}
+
+function lineBlocked(x1, y1, x2, y2) {
+  const steps = 8;
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps;
+    const x = x1 + (x2 - x1) * t;
+    const y = y1 + (y2 - y1) * t;
+    for (const b of state.mission.bunkers) {
+      if (pointInRect(x, y, b)) return true;
+    }
+  }
+  return false;
+}
+
+function getUnlocksForMission(m) {
+  const s = new Set(['red', 'blue', 'black']);
+  if (m.id === 99) {
+    ['yellow','purple','green','prism','water'].forEach(c => s.add(c));
+    return s;
+  }
+  for (const ms of MISSIONS) {
+    if (ms.id <= m.id) ms.unlock.forEach(c => s.add(c));
+  }
+  return s;
+}
+
+function setKipita(speaker, msg, duration = 6) {
+  DOM.kipitaSpeaker.textContent = speaker;
+  DOM.kipitaMsg.textContent = msg;
+  DOM.kipitaToast.classList.remove('faded');
+  state.kipitaTimer = duration;
+}
+
+function addFloater(x, y, text, color = '#fff', size = 15) {
+  state.floaters.push({ x, y, text, color, size, vy: -42, life: 1.05, maxLife: 1.05 });
+}
+
+function addParticles(x, y, color, count = 10, speed = 160, size = 4) {
+  for (let i = 0; i < count; i++) {
+    const a = rand(0, Math.PI * 2);
+    const sp = rand(speed * 0.3, speed);
+    state.particles.push({
+      x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+      color, size: rand(size * 0.55, size * 1.25),
+      life: rand(0.24, 0.52), maxLife: 0.52
+    });
+  }
+}
+
+function addSplat(x, y, colorId, scale = 1) {
+  const col = colorId === 'prism'
+    ? pick(['#e63946','#f4c430','#2ecc71','#1d8cf8','#8e44ad'])
+    : (COLORS[colorId]?.hex || colorId);
+  splatCtx.save();
+  splatCtx.globalAlpha = colorId === 'water' ? 0.35 : 0.62;
+  splatCtx.fillStyle = col;
+  splatCtx.beginPath();
+  splatCtx.arc(x, y, rand(8, 13) * scale, 0, Math.PI * 2);
+  splatCtx.fill();
+  const drops = Math.floor(rand(4, 8));
+  for (let i = 0; i < drops; i++) {
+    const a = rand(0, Math.PI * 2);
+    const d = rand(9, 24) * scale;
+    splatCtx.beginPath();
+    splatCtx.arc(x + Math.cos(a)*d, y + Math.sin(a)*d, rand(2, 5.5)*scale, 0, Math.PI * 2);
+    splatCtx.fill();
+  }
+  splatCtx.restore();
+}
+
+function getEffectiveColorHex(colorId) {
+  if (colorId === 'prism') {
+    const hue = (state.prismAngle * 90) % 360;
+    return `hsl(${hue}, 92%, 62%)`;
+  }
+  return COLORS[colorId]?.hex || '#fff';
+}
+
+// ============================================================
+// HERO CREATION & SETUP
+// ============================================================
+function createHeroes() {
+  return [
+    {
+      id: 'et', name: 'E.T.', full: 'Solomon ("Bubba")', color: 'black',
+      jersey: '#222831', trim: '#7fdbff', helmet: '#15191f',
+      x: 215, y: 260, r: 19, hp: 120, maxHp: 120, speed: 215,
+      aim: 0, fireCd: 0, powerCd: 0, powerMax: 7.0, waterCd: 0,
+      walkPhase: 0, recoil: 0, hurtFlash: 0, invuln: 0,
+      vx: 0, vy: 0, jumpTimer: 0, powerName: 'Black Tornado'
+    },
+    {
+      id: 'red', name: 'Little Red', full: 'Daniel', color: 'red',
+      jersey: '#c92a2a', trim: '#ffd447', helmet: '#8f1d1d',
+      x: 235, y: 380, r: 18, hp: 105, maxHp: 105, speed: 228,
+      aim: 0, fireCd: 0, powerCd: 0, powerMax: 6.0, waterCd: 0,
+      walkPhase: 0, recoil: 0, hurtFlash: 0, invuln: 0,
+      vx: 0, vy: 0, jumpTimer: 0, powerName: 'Heat-Seeking Burst'
+    },
+    {
+      id: 'turbo', name: 'Turbo', full: 'Ezra ("Booger")', color: 'blue',
+      jersey: '#1971c2', trim: '#74c0fc', helmet: '#0b4f8c',
+      x: 215, y: 500, r: 16, hp: 95, maxHp: 95, speed: 278,
+      aim: 0, fireCd: 0, powerCd: 0, powerMax: 5.5, waterCd: 0,
+      walkPhase: 0, recoil: 0, hurtFlash: 0, invuln: 0,
+      vx: 0, vy: 0, jumpTimer: 0, powerName: 'Hydro Splash'
+    }
+  ];
+}
+
+// ============================================================
+// MISSION & WAVE MANAGEMENT
+// ============================================================
+function loadMission(m, isDemo = false) {
+  state.mission = m;
+  state.isDemo = isDemo;
+  state.unlockedColors = getUnlocksForMission(m);
+  state.waveIdx = 0;
+  state.waveSpawnCooldown = 0;
+  state.endlessWave = 1;
+  state.score = 0;
+  state.rescuedCount = 0;
+  state.combosCount = 0;
+  state.shotsFired = 0;
+  state.shotsHit = 0;
+  state.waterShots = 0;
+  state.elapsed = 0;
+  state.shake = 0;
+  state.scanWave = null;
+  state.miaEvent = null;
+  state.miaCooldown = 12;
+  state.enemies = [];
+  state.hosts = [];
+  state.projectiles = [];
+  state.particles = [];
+  state.floaters = [];
+  state.tornados = [];
+  state.endingChoice = null;
+  splatCtx.clearRect(0, 0, WORLD_W, WORLD_H);
+
+  state.heroes = createHeroes();
+  state.p1HeroIdx = 1; // Little Red
+  state.p2HeroIdx = 2; // Turbo
+  if (m.darkMode && !isDemo) state.p1HeroIdx = 0; // Start as E.T. in Lights Out!
+  state.p1Color = state.heroes[state.p1HeroIdx].color;
+  state.p2Color = state.heroes[state.p2HeroIdx].color;
+
+  if (!isDemo) {
+    state.phase = 'playing';
+    DOM.hud.classList.remove('hidden');
+    DOM.screenTitle.classList.add('hidden');
+    DOM.screenBrief.classList.add('hidden');
+    DOM.screenPause.classList.add('hidden');
+    DOM.screenResult.classList.add('hidden');
+    setKipita('Kipita AI', m.endless
+      ? 'Endless Speedball! All color pods unlocked—rack up combos & hydrate hosts!'
+      : `${m.ep}: ${m.title}! Match glowing Splurf colors. Press [V] to scan!`, 6);
+    renderHopperUI();
+    renderHeroesUI();
+    spawnWave();
+  } else {
+    state.phase = 'title';
+    spawnDemoEnemies();
+  }
+}
+
+function spawnDemoEnemies() {
+  const cols = ['red', 'blue', 'black', 'yellow', 'purple', 'green'];
+  for (let i = 0; i < 6; i++) {
+    spawnEnemy({ c: cols[i % cols.length], r: 'grunt' });
+  }
+}
+
+function spawnEnemy(spec) {
+  const rank = spec.r || 'grunt';
+  let hp = 1, r = 18, speed = 82, fireRate = 2.6;
+  let layers = [spec.c];
+  if (rank === 'enforcer') { hp = 3; r = 22; speed = 72; fireRate = 2.1; layers = [spec.c]; }
+  if (rank === 'general') {
+    layers = spec.layers ? [...spec.layers] : [spec.c, 'red', 'blue'];
+    hp = 3; r = 28; speed = 64; fireRate = 1.65;
+  }
+  if (rank === 'king') {
+    layers = spec.layers ? [...spec.layers] : ['red','yellow','green','blue','purple','black'];
+    hp = 3; r = 38; speed = 58; fireRate = 1.15;
+  }
+
+  let sx = rand(980, WORLD_W - 70);
+  let sy = rand(90, WORLD_H - 90);
+  for (let tries = 0; tries < 25; tries++) {
+    const tx = rand(rank === 'king' ? 920 : 840, WORLD_W - 75);
+    const ty = rand(90, WORLD_H - 90);
+    const blocked = state.mission.bunkers.some(b =>
+      tx > b.x - r - 6 && tx < b.x + b.w + r + 6 && ty > b.y - r - 6 && ty < b.y + b.h + r + 6
+    );
+    if (!blocked) { sx = tx; sy = ty; break; }
+  }
+
+  const activeColor = layers[0];
+  state.enemies.push({
+    id: Math.random().toString(36).slice(2),
+    rank, name: spec.name || `${COLORS[activeColor]?.type || 'Splurf'} ${rank}`,
+    layers, layerIdx: 0, hp, maxHp: hp,
+    shiftTimer: 5.5, // King Do-Do shifts color periodically
+    x: sx, y: sy, r, speed,
+    disguised: !!spec.disguise,
+    stealth: !!spec.stealth,
+    revealTimer: spec.disguise ? 0 : 99,
+    fireCd: rand(1.0, fireRate), fireRate,
+    lastPrimary: null, // { color, timer }
+    hurtFlash: 0, chillTimer: 0,
+    talkTimer: rand(2.5, 6.5), talkText: '', talkShow: 0,
+    walkPhase: rand(0, 6.28),
+    strafeDir: Math.random() < 0.5 ? 1 : -1,
+    strafeTimer: rand(1.2, 2.8)
+  });
+}
+
+function getCurrentEnemyColor(e) {
+  return e.layers[e.layerIdx] || 'red';
+}
+
+function spawnWave() {
+  const m = state.mission;
+  if (m.endless) {
+    const w = state.endlessWave;
+    const pool = ['red','blue','black','yellow','purple','green'];
+    const count = 4 + Math.min(8, Math.floor(w * 1.1));
+    for (let i = 0; i < count; i++) {
+      const c = pool[Math.floor(Math.random() * pool.length)];
+      const r = (i === 0 && w >= 2 && w % 2 === 0) ? 'enforcer' : 'grunt';
+      spawnEnemy({ c, r, stealth: c === 'black' && Math.random() < 0.4, disguise: Math.random() < 0.25 });
+    }
+    if (w % 3 === 0) {
+      spawnEnemy({ c: 'purple', r: 'general', name: `General Wave ${w}`, layers: ['purple','green','red'] });
+      setKipita('Kipita AI', `Wave ${w} BOSS! General incoming—mix colors or use matching pods!`, 5);
+    } else {
+      setKipita('Kipita AI', `Arcade Wave ${w}! Keep rescuing dizzy hosts with [E] Water Pods!`, 4);
+    }
+    SFX.scan();
+    return;
+  }
+
+  const wave = m.waves[state.waveIdx];
+  if (!wave) return;
+  for (const spec of wave) {
+    if (spec.r === 'general' || spec.r === 'king') {
+      spawnEnemy(spec);
+    } else {
+      const n = spec.n || 1;
+      for (let i = 0; i < n; i++) spawnEnemy(spec);
+    }
+  }
+  if (state.waveIdx > 0) {
+    setKipita('Kipita AI', `Wave ${state.waveIdx + 1}/${m.waves.length} incoming! Check the mask visor colors!`, 4.5);
+    SFX.scan();
+  }
+}
+
+// ============================================================
+// INPUT & UI EVENTS
+// ============================================================
+function resizeCanvas() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  canvas.width = Math.floor(w * dpr);
+  canvas.height = Math.floor(h * dpr);
+  const sx = w / WORLD_W;
+  const sy = h / WORLD_H;
+  state.scale = Math.min(sx, sy);
+  state.offX = (w - WORLD_W * state.scale) * 0.5;
+  state.offY = (h - WORLD_H * state.scale) * 0.5;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+function screenToWorld(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (clientX - rect.left - state.offX) / state.scale,
+    y: (clientY - rect.top - state.offY) / state.scale
+  };
+}
+
+canvas.addEventListener('mousemove', e => {
+  const p = screenToWorld(e.clientX, e.clientY);
+  input.mouseX = p.x; input.mouseY = p.y;
+});
+canvas.addEventListener('mousedown', e => {
+  SFX.unlock();
+  const p = screenToWorld(e.clientX, e.clientY);
+  input.mouseX = p.x; input.mouseY = p.y;
+  if (state.phase !== 'playing') return;
+  if (e.button === 2) {
+    activateHeroPower(state.heroes[state.p1HeroIdx], state.p1Color);
+  } else {
+    input.mouseDown = true;
+  }
+});
+window.addEventListener('mouseup', () => { input.mouseDown = false; });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+canvas.addEventListener('wheel', e => {
+  if (state.phase !== 'playing') return;
+  const unlocked = POD_ORDER.filter(c => state.unlockedColors.has(c));
+  const idx = unlocked.indexOf(state.p1Color);
+  const next = unlocked[(idx + (e.deltaY > 0 ? 1 : unlocked.length - 1)) % unlocked.length];
+  if (next) selectP1Color(next);
+}, { passive: true });
+
+// Touch support (tap to aim/shoot)
+canvas.addEventListener('touchstart', e => {
+  SFX.unlock();
+  if (state.phase !== 'playing') return;
+  const t = e.touches[0];
+  const p = screenToWorld(t.clientX, t.clientY);
+  input.mouseX = p.x; input.mouseY = p.y;
+  input.mouseDown = true;
+}, { passive: true });
+canvas.addEventListener('touchmove', e => {
+  const t = e.touches[0];
+  const p = screenToWorld(t.clientX, t.clientY);
+  input.mouseX = p.x; input.mouseY = p.y;
+}, { passive: true });
+canvas.addEventListener('touchend', () => { input.mouseDown = false; });
+
+window.addEventListener('keydown', e => {
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space',' '].includes(e.key) || e.code === 'Space') {
+    e.preventDefault();
+  }
+  const code = e.code;
+  input.keys.add(code);
+  SFX.unlock();
+
+  if (state.phase === 'brief' && (code === 'Enter' || code === 'Space')) {
+    startCurrentBrief();
+    return;
+  }
+  if (code === 'Escape' || code === 'KeyP') {
+    if (state.phase === 'playing') pauseGame();
+    else if (state.phase === 'paused') resumeGame();
+    return;
+  }
+  if (state.phase !== 'playing') return;
+
+  // Color hotkeys 1-7
+  const digitMap = { Digit1:'red', Digit2:'blue', Digit3:'black', Digit4:'yellow', Digit5:'purple', Digit6:'green', Digit7:'prism' };
+  if (digitMap[code] && state.unlockedColors.has(digitMap[code])) {
+    selectP1Color(digitMap[code]);
+  }
+  // Switch hero in 1P
+  if ((code === 'Tab' || code === 'KeyQ') && state.mode === '1p') {
+    e.preventDefault();
+    switchP1Hero((state.p1HeroIdx + 1) % 3);
+  }
+  // Water pod rescue toss (P1)
+  if (code === 'KeyE' || code === 'KeyF') {
+    tossWaterPod(state.heroes[state.p1HeroIdx], state.p1HeroIdx);
+  }
+  // Hero Power (P1)
+  if (code === 'Space') {
+    activateHeroPower(state.heroes[state.p1HeroIdx], state.p1Color);
+  }
+  // Visor Scan Pulse
+  if (code === 'KeyV') {
+    triggerScanPulse(state.heroes[state.p1HeroIdx]);
+  }
+  // P2 controls (Local Co-op)
+  if (state.mode === '2p') {
+    if (code === 'Comma' || code === 'Period') {
+      const unlocked = POD_ORDER.filter(c => state.unlockedColors.has(c));
+      const idx = unlocked.indexOf(state.p2Color);
+      state.p2Color = unlocked[(idx + (code === 'Period' ? 1 : unlocked.length - 1)) % unlocked.length];
+      addFloater(state.heroes[state.p2HeroIdx].x, state.heroes[state.p2HeroIdx].y - 34, `P2: ${COLORS[state.p2Color].name}`, getEffectiveColorHex(state.p2Color), 12);
+      renderHeroesUI();
+    }
+    if (code === 'KeyM') {
+      tossWaterPod(state.heroes[state.p2HeroIdx], state.p2HeroIdx);
+    }
+    if (code === 'ShiftRight') {
+      activateHeroPower(state.heroes[state.p2HeroIdx], state.p2Color);
+    }
+  }
+});
+window.addEventListener('keyup', e => input.keys.delete(e.code));
+
+function selectP1Color(c) {
+  if (!state.unlockedColors.has(c)) return;
+  state.p1Color = c;
+  renderHopperUI();
+}
+
+function switchP1Hero(idx) {
+  if (state.heroes[idx].hp <= 0) {
+    // Pick next alive
+    for (let i = 1; i <= 3; i++) {
+      const cand = (idx + i) % 3;
+      if (state.heroes[cand].hp > 0) { idx = cand; break; }
+    }
+  }
+  state.p1HeroIdx = idx;
+  const h = state.heroes[idx];
+  if (state.unlockedColors.has(h.color)) state.p1Color = h.color;
+  addFloater(h.x, h.y - 32, `${h.name.toUpperCase()}!`, h.trim, 13);
+  setKipita('Squad Switch', `${h.name} active! Power [Space]: ${h.powerName}`, 3.5);
+  renderHeroesUI();
+  renderHopperUI();
+}
+
+// ============================================================
+// ACTIONS: SHOOTING, WATER PODS, POWERS, SCAN
+// ============================================================
+function firePaintball(x, y, angle, colorId, owner, opts = {}) {
+  const speed = opts.speed || (colorId === 'water' ? 540 : 720);
+  state.projectiles.push({
+    x, y,
+    vx: Math.cos(angle) * speed,
+    vy: Math.sin(angle) * speed,
+    color: colorId,
+    owner, // 'hero' | 'enemy'
+    r: opts.r || (colorId === 'water' ? 9 : colorId === 'prism' ? 8 : 6.5),
+    life: opts.life || 1.7,
+    homing: !!opts.homing,
+    damage: opts.damage || 1,
+    isHeroPower: !!opts.isHeroPower
+  });
+  if (owner === 'hero') {
+    state.shotsFired++;
+    SFX.shoot();
+  }
+}
+
+function tossWaterPod(hero, heroIdx) {
+  if (!hero || hero.hp <= 0 || hero.waterCd > 0) return;
+  if (!state.unlockedColors.has('water')) {
+    setKipita('Kipita AI', 'Water Pods unlock in Episode 3: Brain Freeze! Right now Splurfs pop directly.', 3);
+    return;
+  }
+  hero.waterCd = 0.42;
+  // Auto-target nearest dizzy host if within 420px, else aim direction
+  let angle = hero.aim;
+  const h = findNearestHost(hero.x, hero.y, 440);
+  if (h) angle = Math.atan2(h.y - hero.y, h.x - hero.x);
+  firePaintball(hero.x + Math.cos(angle)*22, hero.y + Math.sin(angle)*22, angle, 'water', 'hero', {
+    speed: 580, r: 10.5, life: 1.4
+  });
+  state.waterShots++;
+  SFX.water();
+}
+
+function triggerScanPulse(hero) {
+  if (!hero) return;
+  state.scanWave = { x: hero.x, y: hero.y, r: 20, maxR: 920, alpha: 1 };
+  SFX.scan();
+  let revealed = 0;
+  for (const e of state.enemies) {
+    if (e.disguised || e.stealth) {
+      e.disguised = false;
+      e.revealTimer = 6.5;
+      revealed++;
+    }
+  }
+  if (revealed > 0) {
+    setKipita('Kipita Scan', `Revealed ${revealed} hidden Splurf${revealed>1?'s':''}! Match their glowing colors!`, 4.5);
+  } else {
+    setKipita('Kipita Scan', 'All Splurfs scanned! Check Tested Lemonade if low on HP.', 3.5);
+  }
+}
+
+function activateHeroPower(hero, fallbackColor) {
+  if (!hero || hero.hp <= 0 || hero.powerCd > 0) return;
+  hero.powerCd = hero.powerMax;
+  SFX.power();
+  state.shake = Math.max(state.shake, 7);
+
+  if (hero.id === 'et') {
+    // E.T.: Black Tornado + brief shadow step!
+    const tx = clamp(hero.x + Math.cos(hero.aim) * 145, FIELD.x + 50, FIELD.x + FIELD.w - 50);
+    const ty = clamp(hero.y + Math.sin(hero.aim) * 145, FIELD.y + 50, FIELD.y + FIELD.h - 50);
+    state.tornados.push({ x: tx, y: ty, r: 110, life: 3.0, maxLife: 3.0, tick: 0 });
+    hero.invuln = 0.7;
+    addParticles(hero.x, hero.y, '#7fdbff', 14, 180, 5);
+    addFloater(hero.x, hero.y - 34, 'BLACK TORNADO!', '#7fdbff', 15);
+    setKipita('E.T. Power', 'Black Tornado pulling Splurfs in & popping Shade layers!', 3.2);
+  } else if (hero.id === 'red') {
+    // Little Red: Heat-Seeking Red Fireball Burst + Super Jump invuln!
+    hero.jumpTimer = 0.45;
+    hero.invuln = 0.65;
+    for (let i = -1; i <= 1; i++) {
+      firePaintball(hero.x, hero.y, hero.aim + i * 0.28, 'red', 'hero', {
+        speed: 620, r: 9.5, homing: true, isHeroPower: true, life: 2.2
+      });
+    }
+    addParticles(hero.x, hero.y, '#ff6b6b', 16, 200, 5);
+    addFloater(hero.x, hero.y - 34, 'HEAT-SEEKING BURST!', '#ff7b7b', 15);
+    setKipita('Little Red Power', '3 homing fireballs away! Curves around bunkers!', 3.2);
+  } else {
+    // Turbo: Hydro Splash & Freeze (5-pod cone revives hosts + chills enemies!)
+    const col = state.unlockedColors.has('water') ? 'water' : 'blue';
+    for (let i = -2; i <= 2; i++) {
+      firePaintball(hero.x, hero.y, hero.aim + i * 0.22, col, 'hero', {
+        speed: 590, r: 11, isHeroPower: true, life: 1.5
+      });
+    }
+    firePaintball(hero.x, hero.y, hero.aim, 'blue', 'hero', { speed: 680, r: 9, isHeroPower: true });
+    addParticles(hero.x, hero.y, '#56ccf2', 18, 210, 5);
+    addFloater(hero.x, hero.y - 34, 'HYDRO SPLASH!', '#7ee2ff', 15);
+    setKipita('Turbo Power', 'Hydro wave hydrates dizzy hosts AND slows Frost/Blaze Splurfs!', 3.2);
+  }
+  renderHeroesUI();
+}
+
+function findNearestHost(x, y, maxD = 9999) {
+  let best = null, bestD = maxD;
+  for (const h of state.hosts) {
+    const d = dist(x, y, h.x, h.y);
+    if (d < bestD) { bestD = d; best = h; }
+  }
+  return best;
+}
+
+function findNearestEnemy(x, y, preferredColor = null, maxD = 9999) {
+  let best = null, bestScore = Infinity;
+  for (const e of state.enemies) {
+    const d = dist(x, y, e.x, e.y);
+    if (d > maxD) continue;
+    let sc = d;
+    if (preferredColor) {
+      const ec = getCurrentEnemyColor(e);
+      if (ec === preferredColor) sc *= 0.42;
+      else if (MIX_RECIPES[ec] && MIX_RECIPES[ec].includes(preferredColor)) {
+        // Strongly prioritize completing a primed color-mix combo!
+        if (e.lastPrimary && e.lastPrimary.timer > 0 && e.lastPrimary.color !== preferredColor) sc *= 0.18;
+        else sc *= 0.62;
+      }
+    }
+    if (sc < bestScore) { bestScore = sc; best = e; }
+  }
+  return best;
+}
+
+// ============================================================
+// DAMAGE, COLOR MATCHING, MIX COMBOS & RESCUE
+// ============================================================
+function hitEnemyWithPaint(e, colorId, x, y) {
+  const targetColor = getCurrentEnemyColor(e);
+  e.disguised = false;
+  e.revealTimer = Math.max(e.revealTimer, 4);
+
+  // Water pod chills enemies mildly!
+  if (colorId === 'water') {
+    e.chillTimer = 3.2;
+    addSplat(x, y, 'water', 0.9);
+    addParticles(x, y, '#56ccf2', 8, 130, 4);
+    addFloater(e.x, e.y - e.r - 8, 'CHILLED!', '#7ee2ff', 12);
+    return;
+  }
+
+  // Prism round works on ANY color!
+  if (colorId === 'prism') {
+    applyCorrectHit(e, colorId, x, y, targetColor === 'prism' ? 2 : 1.5, 'PRISM HIT!');
+    return;
+  }
+
+  // Exact color match!
+  if (colorId === targetColor) {
+    applyCorrectHit(e, colorId, x, y, 1, null);
+    return;
+  }
+
+  // Color-mixing teamwork check (Purple = Red+Blue, Green = Blue+Yellow)
+  const recipe = MIX_RECIPES[targetColor];
+  if (recipe && recipe.includes(colorId)) {
+    if (e.lastPrimary && e.lastPrimary.timer > 0 && e.lastPrimary.color !== colorId && recipe.includes(e.lastPrimary.color)) {
+      // BOOM! COLOR MIX COMBO!
+      e.lastPrimary = null;
+      state.combosCount++;
+      state.score += 150;
+      SFX.combo();
+      state.shake = Math.max(state.shake, 9);
+      addParticles(e.x, e.y, COLORS[targetColor].glow, 22, 240, 6);
+      addSplat(e.x, e.y, targetColor, 1.6);
+      applyCorrectHit(e, targetColor, x, y, 3, `MIX! ${COLORS[targetColor].name.toUpperCase()}!`);
+      setKipita('Color-Mix Combo!', `Boom! Two primary colors fused into ${COLORS[targetColor].name.toUpperCase()}! +150`, 3.5);
+      return;
+    } else {
+      const other = recipe.find(c => c !== colorId);
+      e.lastPrimary = { color: colorId, timer: 3.0 };
+      addParticles(x, y, COLORS[colorId].hex, 6, 100, 3);
+      addFloater(e.x, e.y - e.r - 12, `ADD ${COLORS[other].name.toUpperCase()}!`, COLORS[other].glow, 13);
+      SFX.hit();
+      return;
+    }
+  }
+
+  // Wrong color splats harmlessly!
+  SFX.wrong();
+  addParticles(x, y, COLORS[colorId]?.hex || '#ccc', 4, 70, 2.8);
+  addFloater(e.x, e.y - e.r - 6, `USE ${COLORS[targetColor].name.toUpperCase()}!`, COLORS[targetColor].glow, 12);
+}
+
+function applyCorrectHit(e, hitColor, x, y, dmg, customLabel) {
+  state.shotsHit++;
+  e.hp -= dmg;
+  e.hurtFlash = 0.16;
+  const col = getCurrentEnemyColor(e);
+  addSplat(x, y, hitColor, 0.95);
+  addParticles(x, y, COLORS[col]?.glow || '#fff', 10, 150, 4);
+
+  if (e.hp <= 0) {
+    e.layerIdx++;
+    if (e.layerIdx < e.layers.length) {
+      // Peel layer!
+      e.hp = e.maxHp;
+      e.lastPrimary = null;
+      SFX.pop();
+      state.score += 120;
+      state.shake = Math.max(state.shake, 7);
+      const nextCol = getCurrentEnemyColor(e);
+      addFloater(e.x, e.y - e.r - 16, customLabel || `NEXT: ${COLORS[nextCol].name.toUpperCase()}!`, COLORS[nextCol].glow, 16);
+      setKipita('Layer Peeled!', `Next shield color: ${COLORS[nextCol].name.toUpperCase()}!`, 3.2);
+      addParticles(e.x, e.y, COLORS[nextCol].hex, 18, 220, 5.5);
+    } else {
+      // Defeat Splurf!
+      defeatEnemy(e, customLabel);
+    }
+  } else {
+    SFX.hit();
+    state.score += 20;
+    if (customLabel) addFloater(e.x, e.y - e.r - 10, customLabel, '#ffe066', 14);
+  }
+}
+
+function defeatEnemy(e, customLabel) {
+  SFX.pop();
+  state.score += e.rank === 'king' ? 1000 : e.rank === 'general' ? 350 : e.rank === 'enforcer' ? 150 : 75;
+  state.shake = Math.max(state.shake, e.rank === 'king' ? 14 : 6);
+  const c = e.layers[e.layers.length - 1] || 'red';
+  addSplat(e.x, e.y, c, e.rank === 'king' ? 2.4 : 1.3);
+  addParticles(e.x, e.y, COLORS[c]?.glow || '#fff', e.rank === 'king' ? 36 : 16, 250, 6);
+  addFloater(e.x, e.y - e.r - 10, customLabel || 'SPLURFED OFF!', '#ffe066', e.rank === 'king' ? 20 : 14);
+
+  // Remove from list
+  const idx = state.enemies.indexOf(e);
+  if (idx >= 0) state.enemies.splice(idx, 1);
+
+  if (state.isDemo) {
+    // Respawn in background demo
+    setTimeout(() => {
+      if (state.isDemo && state.enemies.length < 7) {
+        spawnEnemy({ c: pick(['red','blue','black','yellow','purple','green']), r: 'grunt' });
+      }
+    }, 900);
+    return;
+  }
+
+  // Spawn dizzy host requiring Water Pod recovery! (From Ep. 3 onward)
+  if (state.mission.requireWater && e.rank !== 'king') {
+    state.hosts.push({
+      x: e.x, y: e.y, r: 16,
+      timer: 20, maxTimer: 20,
+      wobble: 0
+    });
+    if (state.hosts.length === 1) {
+      setKipita('Water Rescue!', 'Host is weak! Press [E] to toss a Water Pod & hydrate them!', 4.2);
+    }
+  } else {
+    state.rescuedCount++;
+    addFloater(e.x, e.y + 8, 'RESCUED!', '#7ee2ff', 13);
+  }
+}
+
+function hydrateHost(h) {
+  const idx = state.hosts.indexOf(h);
+  if (idx < 0) return;
+  state.hosts.splice(idx, 1);
+  state.rescuedCount++;
+  state.score += 100;
+  SFX.rescue();
+  addSplat(h.x, h.y, 'water', 1.15);
+  addParticles(h.x, h.y, '#7ee2ff', 18, 190, 5);
+  addFloater(h.x, h.y - 26, 'HYDRATED! 💧 +100', '#7ee2ff', 15);
+  // Reward small HP heal to closest hero
+  for (const hr of state.heroes) {
+    if (hr.hp > 0) hr.hp = Math.min(hr.maxHp, hr.hp + 8);
+  }
+}
+
+// ============================================================
+// MAIN UPDATE LOOP
+// ============================================================
+let lastTs = performance.now();
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  state.prismAngle += dt;
+  if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 32);
+  if (state.lemonadeFlash > 0) state.lemonadeFlash = Math.max(0, state.lemonadeFlash - dt * 2);
+
+  if (state.phase === 'playing' || state.isDemo) {
+    updateGame(dt);
+  }
+  drawGame();
+  if (state.phase === 'playing') {
+    updateHudLive();
+  }
+  requestAnimationFrame(loop);
+}
+
+function updateGame(dt) {
+  state.elapsed += dt;
+  if (state.kipitaTimer > 0) {
+    state.kipitaTimer -= dt;
+    if (state.kipitaTimer <= 0) DOM.kipitaToast.classList.add('faded');
+  }
+
+  // Scan pulse animation
+  if (state.scanWave) {
+    state.scanWave.r += dt * 980;
+    state.scanWave.alpha = 1 - state.scanWave.r / state.scanWave.maxR;
+    if (state.scanWave.r >= state.scanWave.maxR) state.scanWave = null;
+  }
+
+  // Mia's camera cameo event
+  if (!state.isDemo && state.mission.miaChance > 0) {
+    if (state.miaEvent) {
+      state.miaEvent.timer -= dt;
+      if (state.miaEvent.timer <= 0) {
+        // Flash!
+        state.miaEvent.flashed = true;
+        const p1 = state.heroes[state.p1HeroIdx];
+        if (dist(p1.x, p1.y, state.miaEvent.x, state.miaEvent.y) < state.miaEvent.r) {
+          addFloater(p1.x, p1.y - 36, '📸 CAREFUL! COVER!', '#ffe066', 14);
+          setKipita('Cover Story!', 'Whoa, Mia caught a glimpse! Try dodging the yellow camera cone next time!', 3.8);
+        } else {
+          state.score += 75;
+          addFloater(state.miaEvent.x, state.miaEvent.y, 'SECRET SAFE! +75', '#82f3ae', 14);
+        }
+        state.miaEvent = null;
+        state.miaCooldown = rand(14, 22);
+      }
+    } else {
+      state.miaCooldown -= dt;
+      if (state.miaCooldown <= 0 && Math.random() < state.mission.miaChance) {
+        state.miaEvent = {
+          x: rand(380, 960), y: rand(160, 600),
+          r: 120, timer: 2.8, maxTimer: 2.8
+        };
+        setKipita('Mia Alert! 📸', 'Sis is pointing her camera! Step out of the yellow lens circle!', 3.2);
+      }
+    }
+  }
+
+  // Update Heroes
+  const stand = state.mission.standPos;
+  const standZone = { x: stand.x, y: stand.y, r: 92 };
+
+  for (let i = 0; i < state.heroes.length; i++) {
+    const h = state.heroes[i];
+    if (h.fireCd > 0) h.fireCd -= dt;
+    if (h.powerCd > 0) h.powerCd -= dt;
+    if (h.waterCd > 0) h.waterCd -= dt;
+    if (h.recoil > 0) h.recoil -= dt * 8;
+    if (h.hurtFlash > 0) h.hurtFlash -= dt;
+    if (h.invuln > 0) h.invuln -= dt;
+    if (h.jumpTimer > 0) h.jumpTimer -= dt;
+    if (h.hp <= 0) {
+      // Slow passive revive at Tested Lemonade or over time if squad alive
+      h.hp = 0;
+      continue;
+    }
+
+    const isP1 = !state.isDemo && i === state.p1HeroIdx;
+    const isP2 = !state.isDemo && state.mode === '2p' && i === state.p2HeroIdx;
+
+    if (isP1) updatePlayer1Hero(h, dt);
+    else if (isP2) updatePlayer2Hero(h, dt);
+    else updateAIHero(h, i, dt);
+
+    // Friction on ice patches
+    const onIce = (state.mission.icePatches || []).some(p =>
+      Math.hypot((h.x - p.x) / p.rx, (h.y - p.y) / p.ry) < 1
+    );
+    const moveFactor = onIce ? 1.18 : 1.0;
+
+    h.x += h.vx * dt * moveFactor;
+    h.y += h.vy * dt * moveFactor;
+
+    if (Math.hypot(h.vx, h.vy) > 20) h.walkPhase += dt * 11;
+
+    // Field bounds
+    h.x = clamp(h.x, FIELD.x + h.r, FIELD.x + FIELD.w - h.r);
+    h.y = clamp(h.y, FIELD.y + h.r, FIELD.y + FIELD.h - h.r);
+
+    // Bunker collisions (skip if Little Red mid-super-jump)
+    if (h.jumpTimer <= 0) {
+      for (const b of state.mission.bunkers) {
+        const res = circleRectResolve(h.x, h.y, h.r, b);
+        h.x = res.x; h.y = res.y;
+      }
+    }
+
+    // Tested Lemonade Stand Healing!
+    if (!state.isDemo && dist(h.x, h.y, standZone.x, standZone.y) < standZone.r) {
+      if (h.hp < h.maxHp) {
+        h.hp = Math.min(h.maxHp, h.hp + 26 * dt);
+        h.powerCd = Math.max(0, h.powerCd - dt * 1.4);
+        if (state.standCooldown <= 0) {
+          SFX.lemonade();
+          state.lemonadeFlash = 1;
+          addFloater(h.x, h.y - 28, 'HYDRATED & HEALED!', '#ffe066', 12);
+          state.standCooldown = 1.6;
+        }
+      }
+    }
+    // Turbo auto-hydrates dizzy hosts by sprinting past them!
+    if (h.id === 'turbo') {
+      for (const ho of [...state.hosts]) {
+        if (dist(h.x, h.y, ho.x, ho.y) < h.r + ho.r + 22) {
+          hydrateHost(ho);
+        }
+      }
+    }
+  }
+  if (state.standCooldown > 0) state.standCooldown -= dt;
+
+  // Update Black Tornados
+  for (let i = state.tornados.length - 1; i >= 0; i--) {
+    const t = state.tornados[i];
+    t.life -= dt;
+    t.tick -= dt;
+    for (const e of [...state.enemies]) {
+      const d = dist(t.x, t.y, e.x, e.y);
+      if (d < t.r * 1.6 && d > 12) {
+        const ang = Math.atan2(t.y - e.y, t.x - e.x);
+        e.x += Math.cos(ang) * 140 * dt;
+        e.y += Math.sin(ang) * 140 * dt;
+      }
+      if (d < t.r && t.tick <= 0) {
+        const col = getCurrentEnemyColor(e);
+        if (col === 'black' || col === 'prism') hitEnemyWithPaint(e, 'black', e.x, e.y);
+        else {
+          e.hurtFlash = 0.08;
+          addParticles(e.x, e.y, '#7fdbff', 3, 70, 3);
+        }
+      }
+    }
+    if (t.tick <= 0) t.tick = 0.36;
+    if (t.life <= 0) state.tornados.splice(i, 1);
+  }
+
+  // Update Enemies
+  for (let i = state.enemies.length - 1; i >= 0; i--) {
+    const e = state.enemies[i];
+    if (e.hurtFlash > 0) e.hurtFlash -= dt;
+    if (e.chillTimer > 0) e.chillTimer -= dt;
+    if (e.lastPrimary) {
+      e.lastPrimary.timer -= dt;
+      if (e.lastPrimary.timer <= 0) e.lastPrimary = null;
+    }
+    if (e.revealTimer > 0 && !e.disguised) e.revealTimer -= dt;
+
+    // King Splurf Do-Do shifts color periodically!
+    if (e.rank === 'king') {
+      e.shiftTimer -= dt;
+      if (e.shiftTimer <= 0) {
+        e.shiftTimer = 5.5;
+        e.layerIdx = (e.layerIdx + 1) % e.layers.length;
+        const nc = getCurrentEnemyColor(e);
+        addFloater(e.x, e.y - e.r - 22, `SHIFT: ${COLORS[nc].name.toUpperCase()}!`, COLORS[nc].glow, 17);
+        addParticles(e.x, e.y, COLORS[nc].glow, 16, 200, 5);
+      }
+    }
+
+    // Reveal disguised enemies near active hero visor cone
+    const p1 = state.heroes[state.p1HeroIdx];
+    if (p1 && e.disguised) {
+      const d = dist(p1.x, p1.y, e.x, e.y);
+      const angToE = Math.atan2(e.y - p1.y, e.x - p1.x);
+      let diff = Math.abs(Math.atan2(Math.sin(angToE - p1.aim), Math.cos(angToE - p1.aim)));
+      if (d < 290 && diff < 0.72) {
+        e.disguised = false;
+        e.revealTimer = 99;
+        addFloater(e.x, e.y - e.r - 12, 'REVEALED!', COLORS[getCurrentEnemyColor(e)].glow, 13);
+      }
+    }
+
+    // Goobah Gobb chatter
+    e.talkTimer -= dt;
+    if (e.talkShow > 0) e.talkShow -= dt;
+    if (e.talkTimer <= 0) {
+      e.talkTimer = rand(5.5, 11);
+      e.talkText = state.mission.translated ? pick(GOOBAH_TRANS) : pick(GOOBAH_RAW);
+      e.talkShow = 2.4;
+    }
+
+    // AI Movement (seek closest alive hero while keeping paintball range)
+    const targetHero = findClosestAliveHero(e.x, e.y);
+    if (targetHero) {
+      const d = dist(e.x, e.y, targetHero.x, targetHero.y);
+      const ang = Math.atan2(targetHero.y - e.y, targetHero.x - e.x);
+      e.strafeTimer -= dt;
+      if (e.strafeTimer <= 0) { e.strafeTimer = rand(1.4, 3.0); e.strafeDir *= -1; }
+
+      const sp = e.speed * (e.chillTimer > 0 ? 0.45 : 1) * (getCurrentEnemyColor(e) === 'yellow' ? 1.32 : 1);
+      const desiredD = e.rank === 'king' ? 280 : e.rank === 'general' ? 240 : 190;
+      let mx = 0, my = 0;
+      if (d > desiredD + 30) { mx += Math.cos(ang); my += Math.sin(ang); }
+      else if (d < desiredD - 45) { mx -= Math.cos(ang) * 0.6; my -= Math.sin(ang) * 0.6; }
+      mx += Math.cos(ang + Math.PI * 0.5 * e.strafeDir) * 0.65;
+      my += Math.sin(ang + Math.PI * 0.5 * e.strafeDir) * 0.65;
+      const ml = Math.hypot(mx, my) || 1;
+      e.x += (mx / ml) * sp * dt;
+      e.y += (my / ml) * sp * dt;
+      e.walkPhase += dt * 7;
+
+      // Enemy firing
+      e.fireCd -= dt * (e.chillTimer > 0 ? 0.55 : 1);
+      if (e.fireCd <= 0 && !lineBlocked(e.x, e.y, targetHero.x, targetHero.y) && d < 660) {
+        e.fireCd = e.fireRate + rand(-0.25, 0.45);
+        const col = getCurrentEnemyColor(e);
+        if (e.rank === 'king') {
+          for (let k = -1; k <= 1; k++) {
+            firePaintball(e.x, e.y, ang + k * 0.25, col, 'enemy', { speed: 340, r: 9 });
+          }
+        } else if (e.rank === 'general') {
+          firePaintball(e.x, e.y, ang - 0.13, col, 'enemy', { speed: 330, r: 8 });
+          firePaintball(e.x, e.y, ang + 0.13, col, 'enemy', { speed: 330, r: 8 });
+        } else {
+          firePaintball(e.x, e.y, ang + rand(-0.08, 0.08), col, 'enemy', { speed: 295, r: 7 });
+        }
+      }
+    }
+
+    // Clamp & bunker resolve
+    e.x = clamp(e.x, FIELD.x + e.r, FIELD.x + FIELD.w - e.r);
+    e.y = clamp(e.y, FIELD.y + e.r, FIELD.y + FIELD.h - e.r);
+    for (const b of state.mission.bunkers) {
+      const res = circleRectResolve(e.x, e.y, e.r, b);
+      e.x = res.x; e.y = res.y;
+    }
+    // Soft separation between enemies
+    for (let j = i - 1; j >= 0; j--) {
+      const o = state.enemies[j];
+      const dd = dist(e.x, e.y, o.x, o.y);
+      const minD = e.r + o.r + 6;
+      if (dd < minD && dd > 0.01) {
+        const push = (minD - dd) * 0.3;
+        const dx = (e.x - o.x) / dd, dy = (e.y - o.y) / dd;
+        e.x += dx * push; e.y += dy * push;
+        o.x -= dx * push; o.y -= dy * push;
+      }
+    }
+  }
+
+  // Update Dizzy Hosts (waiting for water rescue)
+  for (let i = state.hosts.length - 1; i >= 0; i--) {
+    const ho = state.hosts[i];
+    ho.timer -= dt;
+    ho.wobble += dt * 4;
+    if (ho.timer <= 0) {
+      // Timeout: gentle penalty, host stumbles off-field safely (no frustrating unfair loss)
+      addFloater(ho.x, ho.y - 20, 'EVACUATED', '#cbd5e1', 12);
+      state.hosts.splice(i, 1);
+    }
+  }
+
+  // Update Projectiles
+  for (let i = state.projectiles.length - 1; i >= 0; i--) {
+    const p = state.projectiles[i];
+    p.life -= dt;
+
+    // Heat-seeking homing for Little Red's power!
+    if (p.homing && p.owner === 'hero') {
+      const t = findNearestEnemy(p.x, p.y, p.color, 520);
+      if (t) {
+        const desired = Math.atan2(t.y - p.y, t.x - p.x);
+        const cur = Math.atan2(p.vy, p.vx);
+        const diff = Math.atan2(Math.sin(desired - cur), Math.cos(desired - cur));
+        const sp = Math.hypot(p.vx, p.vy);
+        const na = cur + clamp(diff, -5.5 * dt, 5.5 * dt);
+        p.vx = Math.cos(na) * sp;
+        p.vy = Math.sin(na) * sp;
+      }
+    }
+
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+
+    let hit = false;
+    // Out of bounds
+    if (p.x < FIELD.x || p.x > FIELD.x + FIELD.w || p.y < FIELD.y || p.y > FIELD.y + FIELD.h) {
+      addSplat(clamp(p.x, FIELD.x + 8, FIELD.x + FIELD.w - 8), clamp(p.y, FIELD.y + 8, FIELD.y + FIELD.h - 8), p.color, 0.7);
+      hit = true;
+    }
+    // Bunker hit (unless heat-seeking power leaps over!)
+    if (!hit && !p.homing) {
+      for (const b of state.mission.bunkers) {
+        if (pointInRect(p.x, p.y, b)) {
+          addSplat(p.x, p.y, p.color, 0.65);
+          addParticles(p.x, p.y, getEffectiveColorHex(p.color), 5, 110, 3);
+          hit = true; break;
+        }
+      }
+    }
+    // Hit enemy or host
+    if (!hit && p.owner === 'hero') {
+      if (p.color === 'water') {
+        for (const ho of [...state.hosts]) {
+          if (dist(p.x, p.y, ho.x, ho.y) < ho.r + p.r + 16) {
+            hydrateHost(ho);
+            hit = true; break;
+          }
+        }
+      }
+      if (!hit) {
+        for (const e of [...state.enemies]) {
+          if (dist(p.x, p.y, e.x, e.y) < e.r + p.r) {
+            hitEnemyWithPaint(e, p.color, p.x, p.y);
+            hit = true; break;
+          }
+        }
+      }
+    } else if (!hit && p.owner === 'enemy' && !state.isDemo) {
+      for (const h of state.heroes) {
+        if (h.hp <= 0 || h.invuln > 0) continue;
+        if (dist(p.x, p.y, h.x, h.y) < h.r + p.r) {
+          h.hp = Math.max(0, h.hp - 14);
+          h.hurtFlash = 0.25;
+          h.invuln = 0.45;
+          SFX.hurt();
+          state.shake = Math.max(state.shake, 5);
+          addSplat(p.x, p.y, p.color, 0.8);
+          addParticles(p.x, p.y, COLORS[p.color]?.hex || '#f00', 8, 130, 3.5);
+          if (h.hp <= 0) {
+            addFloater(h.x, h.y - 24, `${h.name} DOWN!`, '#ff6b6b', 14);
+            if (h === state.heroes[state.p1HeroIdx]) {
+              const alive = state.heroes.findIndex(x => x.hp > 0);
+              if (alive >= 0) switchP1Hero(alive);
+            }
+          }
+          hit = true; break;
+        }
+      }
+    }
+
+    if (hit || p.life <= 0) state.projectiles.splice(i, 1);
+  }
+
+  // Update Particles
+  for (let i = state.particles.length - 1; i >= 0; i--) {
+    const pt = state.particles[i];
+    pt.life -= dt;
+    pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+    pt.vx *= 0.92; pt.vy *= 0.92;
+    if (pt.life <= 0) state.particles.splice(i, 1);
+  }
+
+  // Update Floaters
+  for (let i = state.floaters.length - 1; i >= 0; i--) {
+    const fl = state.floaters[i];
+    fl.life -= dt;
+    fl.y += fl.vy * dt;
+    fl.vy *= 0.94;
+    if (fl.life <= 0) state.floaters.splice(i, 1);
+  }
+
+  // Check Wave Progression / Win / Loss
+  if (!state.isDemo && state.phase === 'playing') {
+    const anyAlive = state.heroes.some(h => h.hp > 0);
+    if (!anyAlive) {
+      finishMission(false);
+      return;
+    }
+    if (state.enemies.length === 0) {
+      if (state.mission.endless) {
+        if (state.waveSpawnCooldown > 0) {
+          state.waveSpawnCooldown -= dt;
+          if (state.waveSpawnCooldown <= 0) {
+            state.endlessWave++;
+            spawnWave();
+          }
+        } else {
+          state.waveSpawnCooldown = state.hosts.length > 0 ? 3.2 : 1.8;
+          setKipita('Wave Clear!', `Next Arcade wave in ${state.waveSpawnCooldown.toFixed(1)}s—splash dizzy hosts & heal!`, 2.6);
+        }
+      } else {
+        if (state.waveIdx < state.mission.waves.length - 1) {
+          if (state.waveSpawnCooldown > 0) {
+            state.waveSpawnCooldown -= dt;
+            if (state.waveSpawnCooldown <= 0) {
+              state.waveIdx++;
+              spawnWave();
+            }
+          } else {
+            state.waveSpawnCooldown = 1.9;
+            setKipita('Wave Clear!', 'Take a breather at Tested Lemonade—next wave incoming!', 2.0);
+          }
+        } else if (state.hosts.length === 0) {
+          finishMission(true);
+        } else {
+          // Remind player to hydrate remaining hosts!
+          if (state.kipitaTimer <= 0.1) {
+            setKipita('Finish Rescue!', `${state.hosts.length} dizzy host${state.hosts.length>1?'s':''} need Water Pods [E]!`, 3);
+          }
+        }
+      }
+    }
+  }
+}
+
+function updatePlayer1Hero(h, dt) {
+  let mx = 0, my = 0;
+  if (input.keys.has('KeyW') || (state.mode === '1p' && input.keys.has('ArrowUp'))) my -= 1;
+  if (input.keys.has('KeyS') || (state.mode === '1p' && input.keys.has('ArrowDown'))) my += 1;
+  if (input.keys.has('KeyA') || (state.mode === '1p' && input.keys.has('ArrowLeft'))) mx -= 1;
+  if (input.keys.has('KeyD') || (state.mode === '1p' && input.keys.has('ArrowRight'))) mx += 1;
+  const ml = Math.hypot(mx, my);
+  if (ml > 0) { mx /= ml; my /= ml; }
+  h.vx = mx * h.speed;
+  h.vy = my * h.speed;
+  h.aim = Math.atan2(input.mouseY - h.y, input.mouseX - h.x);
+
+  if (input.mouseDown && h.fireCd <= 0) {
+    h.fireCd = 0.155;
+    h.recoil = 1;
+    firePaintball(h.x + Math.cos(h.aim)*24, h.y + Math.sin(h.aim)*24, h.aim, state.p1Color, 'hero');
+  }
+}
+
+function updatePlayer2Hero(h, dt) {
+  let mx = 0, my = 0;
+  if (input.keys.has('ArrowUp')) my -= 1;
+  if (input.keys.has('ArrowDown')) my += 1;
+  if (input.keys.has('ArrowLeft')) mx -= 1;
+  if (input.keys.has('ArrowRight')) mx += 1;
+  const ml = Math.hypot(mx, my);
+  if (ml > 0) { mx /= ml; my /= ml; }
+  h.vx = mx * h.speed;
+  h.vy = my * h.speed;
+
+  // Smart aim assist toward nearest matching enemy (or movement dir)
+  const target = findNearestEnemy(h.x, h.y, state.p2Color, 650);
+  if (target) h.aim = Math.atan2(target.y - h.y, target.x - h.x);
+  else if (ml > 0) h.aim = Math.atan2(my, mx);
+
+  if ((input.keys.has('Enter') || input.keys.has('Slash')) && h.fireCd <= 0) {
+    h.fireCd = 0.16;
+    h.recoil = 1;
+    firePaintball(h.x + Math.cos(h.aim)*24, h.y + Math.sin(h.aim)*24, h.aim, state.p2Color, 'hero');
+  }
+}
+
+function updateAIHero(h, idx, dt) {
+  // Low HP? Retreats gently toward Tested Lemonade!
+  const stand = state.mission.standPos;
+  if (!state.isDemo && h.hp < h.maxHp * 0.36) {
+    const ang = Math.atan2(stand.y - h.y, stand.x - h.x);
+    h.vx = Math.cos(ang) * h.speed * 0.85;
+    h.vy = Math.sin(ang) * h.speed * 0.85;
+    h.aim = ang;
+    return;
+  }
+
+  // Turbo AI prioritizes rescuing dizzy hosts!
+  if (h.id === 'turbo' && state.hosts.length > 0 && state.unlockedColors.has('water')) {
+    const ho = findNearestHost(h.x, h.y);
+    if (ho) {
+      const ang = Math.atan2(ho.y - h.y, ho.x - h.x);
+      h.vx = Math.cos(ang) * h.speed * 0.92;
+      h.vy = Math.sin(ang) * h.speed * 0.92;
+      h.aim = ang;
+      if (dist(h.x, h.y, ho.x, ho.y) < 260 && h.waterCd <= 0) {
+        tossWaterPod(h, idx);
+      }
+      return;
+    }
+  }
+
+  // Target best enemy (prioritize matching color OR combo partner!)
+  const target = findNearestEnemy(h.x, h.y, h.color, 950);
+  const leader = state.heroes[state.p1HeroIdx];
+  if (target) {
+    const d = dist(h.x, h.y, target.x, target.y);
+    const ang = Math.atan2(target.y - h.y, target.x - h.x);
+    h.aim = ang;
+    const ideal = h.id === 'red' ? 250 : 320;
+    let mx = 0, my = 0;
+    if (d > ideal + 40) { mx += Math.cos(ang); my += Math.sin(ang); }
+    else if (d < ideal - 50) { mx -= Math.cos(ang) * 0.7; my -= Math.sin(ang) * 0.7; }
+    // Subtle perpendicular dodge
+    const sgn = idx % 2 === 0 ? 1 : -1;
+    mx += Math.cos(ang + Math.PI * 0.5 * sgn) * 0.4;
+    my += Math.sin(ang + Math.PI * 0.5 * sgn) * 0.4;
+    const ml = Math.hypot(mx, my) || 1;
+    h.vx = (mx / ml) * h.speed * 0.76;
+    h.vy = (my / ml) * h.speed * 0.76;
+
+    // Choose matching color if unlocked, or signature color
+    let shootCol = h.color;
+    const ec = getCurrentEnemyColor(target);
+    if (ec === h.color) shootCol = h.color;
+    else if (MIX_RECIPES[ec] && MIX_RECIPES[ec].includes(h.color)) shootCol = h.color;
+    else if (state.unlockedColors.has(ec)) shootCol = ec;
+
+    if (h.fireCd <= 0 && !lineBlocked(h.x, h.y, target.x, target.y)) {
+      h.fireCd = state.isDemo ? 0.65 : 0.48;
+      h.recoil = 1;
+      firePaintball(h.x + Math.cos(ang)*22, h.y + Math.sin(ang)*22, ang + rand(-0.07,0.07), shootCol, 'hero');
+    }
+  } else if (leader && leader !== h) {
+    const offsetY = (idx - 1) * 76;
+    const d = dist(h.x, h.y, leader.x - 40, leader.y + offsetY);
+    if (d > 48) {
+      const ang = Math.atan2(leader.y + offsetY - h.y, leader.x - 40 - h.x);
+      h.vx = Math.cos(ang) * h.speed * 0.75;
+      h.vy = Math.sin(ang) * h.speed * 0.75;
+      h.aim = ang;
+    } else { h.vx = 0; h.vy = 0; }
+  }
+}
+
+function findClosestAliveHero(x, y) {
+  let best = null, bd = Infinity;
+  for (const h of state.heroes) {
+    if (h.hp <= 0) continue;
+    const d = dist(x, y, h.x, h.y);
+    if (d < bd) { bd = d; best = h; }
+  }
+  return best;
+}
+
+// ============================================================
+// DRAWING ENGINE
+// ============================================================
+function drawGame() {
+  const dpr = canvas.width / window.innerWidth;
+  ctx.save();
+  ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#101b14';
+  ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+
+  const sx = state.shake ? rand(-state.shake, state.shake) : 0;
+  const sy = state.shake ? rand(-state.shake, state.shake) : 0;
+  ctx.translate(state.offX + sx, state.offY + sy);
+  ctx.scale(state.scale, state.scale);
+
+  // Arena turf
+  drawArenaBackground();
+
+  // Permanent paint splatters layer
+  ctx.drawImage(splatCanvas, 0, 0);
+
+  // Ice patches
+  if (state.mission.icePatches) drawIcePatches();
+
+  // Tested Lemonade HQ Stand
+  drawTestedLemonade();
+
+  // Scan Pulse Ring
+  if (state.scanWave) {
+    ctx.save();
+    ctx.strokeStyle = `rgba(126, 226, 255, ${state.scanWave.alpha * 0.85})`;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(state.scanWave.x, state.scanWave.y, state.scanWave.r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Mia's Camera Flash Zone
+  if (state.miaEvent) {
+    const m = state.miaEvent;
+    const prog = 1 - m.timer / m.maxTimer;
+    ctx.save();
+    ctx.fillStyle = `rgba(255, 224, 102, ${0.14 + prog * 0.2})`;
+    ctx.strokeStyle = '#ffe066';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([10, 6]);
+    ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 14px Trebuchet MS';
+    ctx.textAlign = 'center';
+    ctx.fillText(`📸 MIA'S CAMERA! ${m.timer.toFixed(1)}s`, m.x, m.y + 5);
+    ctx.restore();
+  }
+
+  // Bunkers
+  drawBunkers();
+
+  // Black Tornados
+  for (const t of state.tornados) drawTornado(t);
+
+  // Dizzy Hosts waiting for Water Pod
+  for (const ho of state.hosts) drawHost(ho);
+
+  // Enemies (Splurf Hosts)
+  for (const e of state.enemies) drawEnemy(e);
+
+  // Heroes
+  for (let i = 0; i < state.heroes.length; i++) drawHero(state.heroes[i], i);
+
+  // Paintballs
+  for (const p of state.projectiles) drawProjectile(p);
+
+  // Night Mode Shroud + E.T. Night Vision Cone (Ep 4)
+  if (state.mission.darkMode && !state.isDemo) drawDarkOverlay();
+
+  // Particles
+  for (const pt of state.particles) {
+    ctx.save();
+    ctx.globalAlpha = clamp(pt.life / pt.maxLife, 0, 1);
+    ctx.fillStyle = pt.color;
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // Floating text callouts
+  for (const fl of state.floaters) {
+    ctx.save();
+    ctx.globalAlpha = clamp(fl.life / fl.maxLife, 0, 1);
+    ctx.font = `900 ${fl.size}px 'Trebuchet MS', system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(0,0,0,0.68)';
+    ctx.strokeText(fl.text, fl.x, fl.y);
+    ctx.fillStyle = fl.color;
+    ctx.fillText(fl.text, fl.x, fl.y);
+    ctx.restore();
+  }
+
+  // Tested Lemonade arrow indicator if active hero low HP
+  if (!state.isDemo && state.phase === 'playing') {
+    const p1 = state.heroes[state.p1HeroIdx];
+    const st = state.mission.standPos;
+    if (p1 && p1.hp > 0 && p1.hp < p1.maxHp * 0.55 && dist(p1.x, p1.y, st.x, st.y) > 160) {
+      const ang = Math.atan2(st.y - p1.y, st.x - p1.x);
+      ctx.save();
+      ctx.translate(p1.x + Math.cos(ang)*46, p1.y + Math.sin(ang)*46);
+      ctx.rotate(ang);
+      ctx.fillStyle = '#ffe066';
+      ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-7, -7); ctx.lineTo(-4, 0); ctx.lineTo(-7, 7); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  ctx.restore();
+}
+
+function drawArenaBackground() {
+  const th = state.mission.theme;
+  // Outer perimeter wall
+  ctx.fillStyle = '#18241d';
+  ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+  let turfA = '#356840', turfB = '#2f5d39', lineCol = 'rgba(255,255,255,0.22)';
+  if (th === 'woods') { turfA = '#456135'; turfB = '#3c552e'; lineCol = 'rgba(255,235,190,0.16)'; }
+  else if (th === 'frost') { turfA = '#587b8f'; turfB = '#4e6f82'; lineCol = 'rgba(220,245,255,0.25)'; }
+  else if (th === 'night') { turfA = '#21352d'; turfB = '#1c2d26'; lineCol = 'rgba(130,220,190,0.14)'; }
+  else if (th === 'speedball') { turfA = '#2d7f48'; turfB = '#287240'; lineCol = 'rgba(255,255,255,0.34)'; }
+  else if (th === 'plant') { turfA = '#616d76'; turfB = '#59656e'; lineCol = 'rgba(255,212,71,0.25)'; }
+  else if (th === 'mothership') { turfA = '#254a57'; turfB = '#20404c'; lineCol = 'rgba(126,226,255,0.22)'; }
+
+  // Alternating mowing stripes
+  const stripes = 12;
+  const sw = FIELD.w / stripes;
+  for (let i = 0; i < stripes; i++) {
+    ctx.fillStyle = i % 2 === 0 ? turfA : turfB;
+    ctx.fillRect(FIELD.x + i * sw, FIELD.y, sw + 1, FIELD.h);
+  }
+
+  // Painted lines & center emblem
+  ctx.strokeStyle = lineCol;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(FIELD.x, FIELD.y, FIELD.w, FIELD.h);
+
+  // Centerline
+  ctx.beginPath();
+  ctx.moveTo(WORLD_W / 2, FIELD.y);
+  ctx.lineTo(WORLD_W / 2, FIELD.y + FIELD.h);
+  ctx.stroke();
+
+  // Center circle
+  ctx.beginPath();
+  ctx.arc(WORLD_W / 2, WORLD_H / 2, 72, 0, Math.PI * 2);
+  ctx.stroke();
+
+  if (th === 'mothership') {
+    // Giant Planet-Splurf holographic motif
+    ctx.save();
+    ctx.strokeStyle = `hsla(${(state.prismAngle*40)%360}, 85%, 65%, 0.35)`;
+    ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.arc(WORLD_W/2, WORLD_H/2, 165, 0, Math.PI*2); ctx.stroke();
+    ctx.restore();
+  }
+
+  // Arena netting frame posts
+  ctx.fillStyle = '#33463c';
+  for (let x = FIELD.x; x <= FIELD.x + FIELD.w; x += 120) {
+    ctx.fillRect(x - 4, FIELD.y - 10, 8, 12);
+    ctx.fillRect(x - 4, FIELD.y + FIELD.h - 2, 8, 12);
+  }
+}
+
+function drawIcePatches() {
+  for (const p of state.mission.icePatches) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(186, 236, 255, 0.38)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawTestedLemonade() {
+  const s = state.mission.standPos;
+  ctx.save();
+  // Healing aura ring
+  ctx.fillStyle = `rgba(255, 224, 102, ${0.12 + Math.sin(state.prismAngle * 3) * 0.04 + state.lemonadeFlash * 0.16})`;
+  ctx.strokeStyle = 'rgba(255, 224, 102, 0.55)';
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([8, 6]);
+  ctx.beginPath(); ctx.arc(s.x, s.y, 92, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Wooden booth shadow & body
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.fillRect(s.x - 42, s.y - 54, 82, 118);
+
+  ctx.fillStyle = '#fff5cc';
+  ctx.strokeStyle = '#d49a00';
+  ctx.lineWidth = 3;
+  roundRect(ctx, s.x - 46, s.y - 58, 82, 116, 10);
+  ctx.fill(); ctx.stroke();
+
+  // Striped yellow/white awning
+  for (let i = 0; i < 6; i++) {
+    ctx.fillStyle = i % 2 === 0 ? '#ffd447' : '#ffffff';
+    ctx.fillRect(s.x - 44, s.y - 56 + i * 18.6, 78, 19);
+  }
+  ctx.fillStyle = '#18241d';
+  ctx.font = '900 10px Trebuchet MS';
+  ctx.textAlign = 'center';
+  ctx.save();
+  ctx.translate(s.x - 5, s.y);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText('TESTED LEMONADE', 0, -2);
+  ctx.font = '800 9px Trebuchet MS';
+  ctx.fillStyle = '#0b5c8c';
+  ctx.fillText('HEAL · H₂O · HQ', 0, 10);
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawBunkers() {
+  for (const b of state.mission.bunkers) {
+    ctx.save();
+    // Grounded drop shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    roundRect(ctx, b.x + 6, b.y + 8, b.w, b.h, 8);
+    ctx.fill();
+
+    if (b.kind === 'crate') {
+      ctx.fillStyle = '#8b6331';
+      ctx.strokeStyle = '#4a3114';
+      ctx.lineWidth = 3;
+      roundRect(ctx, b.x, b.y, b.w, b.h, 6); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#b4884c';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(b.x+8, b.y+8); ctx.lineTo(b.x+b.w-8, b.y+b.h-8);
+      ctx.moveTo(b.x+b.w-8, b.y+8); ctx.lineTo(b.x+8, b.y+b.h-8); ctx.stroke();
+      if (b.label) {
+        ctx.fillStyle = '#ffe6a3'; ctx.font = '900 11px Trebuchet MS'; ctx.textAlign = 'center';
+        ctx.fillText(b.label, b.x + b.w/2, b.y + b.h/2 + 4);
+      }
+    } else if (b.kind === 'wood') {
+      ctx.fillStyle = '#9c6e3b'; ctx.strokeStyle = '#523618'; ctx.lineWidth = 2.5;
+      roundRect(ctx, b.x, b.y, b.w, b.h, 5); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+      for (let i = 1; i < 4; i++) {
+        ctx.beginPath(); ctx.moveTo(b.x, b.y + b.h*i/4); ctx.lineTo(b.x + b.w, b.y + b.h*i/4); ctx.stroke();
+      }
+    } else if (b.kind === 'ice') {
+      ctx.fillStyle = '#9ad8f0'; ctx.strokeStyle = '#e6f7ff'; ctx.lineWidth = 3;
+      roundRect(ctx, b.x, b.y, b.w, b.h, 12); ctx.fill(); ctx.stroke();
+    } else if (b.kind === 'dorito' || b.kind === 'snake' || b.kind === 'can') {
+      // Glossy inflatable speedball bunkers!
+      const col = b.kind === 'dorito' ? '#ffd447' : b.kind === 'snake' ? '#e8590c' : '#228be6';
+      const dark = b.kind === 'dorito' ? '#b88a00' : b.kind === 'snake' ? '#9c3608' : '#105494';
+      const grad = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
+      grad.addColorStop(0, col); grad.addColorStop(1, dark);
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2;
+      roundRect(ctx, b.x, b.y, b.w, b.h, b.kind === 'can' ? 22 : 14); ctx.fill(); ctx.stroke();
+      // Specular sheen
+      ctx.fillStyle = 'rgba(255,255,255,0.24)';
+      roundRect(ctx, b.x + 8, b.y + 6, b.w - 16, Math.max(8, b.h * 0.22), 6); ctx.fill();
+    } else if (b.kind === 'tank') {
+      const grad = ctx.createLinearGradient(b.x, b.y, b.x + b.w, b.y + b.h);
+      grad.addColorStop(0, '#4dabf7'); grad.addColorStop(1, '#1864ab');
+      ctx.fillStyle = grad; ctx.strokeStyle = '#d0ebff'; ctx.lineWidth = 3;
+      roundRect(ctx, b.x, b.y, b.w, b.h, 24); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e7f5ff'; ctx.font = '900 12px Trebuchet MS'; ctx.textAlign = 'center';
+      ctx.fillText('H₂O', b.x + b.w/2, b.y + b.h/2 + 4);
+    } else if (b.kind === 'pillar') {
+      ctx.fillStyle = '#385d6b'; ctx.strokeStyle = '#7fdbff'; ctx.lineWidth = 2.5;
+      roundRect(ctx, b.x, b.y, b.w, b.h, 14); ctx.fill(); ctx.stroke();
+    } else {
+      ctx.fillStyle = '#495057'; ctx.strokeStyle = '#adb5bd'; ctx.lineWidth = 2.5;
+      roundRect(ctx, b.x, b.y, b.w, b.h, 16); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+function drawTornado(t) {
+  ctx.save();
+  ctx.translate(t.x, t.y);
+  const alpha = Math.min(1, t.life / 0.6);
+  for (let i = 0; i < 4; i++) {
+    ctx.rotate(state.prismAngle * 9 + i * 1.5);
+    ctx.strokeStyle = i % 2 === 0 ? `rgba(25, 32, 42, ${alpha * 0.78})` : `rgba(127, 219, 255, ${alpha * 0.7})`;
+    ctx.lineWidth = 8 - i;
+    ctx.beginPath();
+    ctx.arc(0, 0, t.r * (0.35 + i * 0.2), 0, Math.PI * 1.3);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawHost(ho) {
+  ctx.save();
+  const pulse = 0.5 + 0.5 * Math.sin(ho.wobble * 2);
+  // Water ring countdown
+  const pct = clamp(ho.timer / ho.maxTimer, 0, 1);
+  ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+  ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.arc(ho.x, ho.y, ho.r + 12, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(ho.x, ho.y, ho.r + 12, -Math.PI/2, -Math.PI/2 + Math.PI * 2 * pct); ctx.stroke();
+
+  // Dizzy kneeling civilian
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.beginPath(); ctx.ellipse(ho.x, ho.y + 10, ho.r, ho.r * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#cbd5e1';
+  ctx.strokeStyle = '#475569'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(ho.x, ho.y, ho.r - 2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  // Floating water droplet icon
+  ctx.font = `900 ${16 + pulse * 4}px Trebuchet MS`;
+  ctx.textAlign = 'center';
+  ctx.fillText('💧', ho.x, ho.y - ho.r - 12 - pulse * 4);
+  ctx.fillStyle = '#7ee2ff';
+  ctx.font = '900 10px Trebuchet MS';
+  ctx.fillText('NEED H₂O!', ho.x, ho.y + ho.r + 24);
+  ctx.restore();
+}
+
+function drawEnemy(e) {
+  const colId = getCurrentEnemyColor(e);
+  const cObj = COLORS[colId] || COLORS.red;
+  const colHex = getEffectiveColorHex(colId);
+
+  ctx.save();
+  let alpha = 1;
+  if (e.stealth && e.revealTimer <= 0) {
+    // Partially visible near E.T. Night Vision!
+    const et = state.heroes[0];
+    const dET = et && et.hp > 0 ? dist(et.x, et.y, e.x, e.y) : 999;
+    alpha = dET < 340 ? clamp(1 - (dET - 140) / 240, 0.25, 0.95) : 0.16;
+  }
+  ctx.globalAlpha = alpha;
+
+  const bob = Math.sin(e.walkPhase) * 2.5;
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.32)';
+  ctx.beginPath(); ctx.ellipse(e.x, e.y + e.r * 0.72, e.r * 0.92, e.r * 0.45, 0, 0, Math.PI * 2); ctx.fill();
+
+  if (e.disguised) {
+    // Disguised ordinary player before mask visor reveals!
+    ctx.fillStyle = '#9aa5a0';
+    ctx.strokeStyle = '#495057';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(e.x, e.y + bob, e.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#333';
+    roundRect(ctx, e.x - 10, e.y - 7 + bob, 20, 9, 4); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = '900 12px Trebuchet MS';
+    ctx.textAlign = 'center';
+    ctx.fillText('?', e.x, e.y - e.r - 6 + bob);
+    ctx.restore();
+    return;
+  }
+
+  // Visor Glowing Splurf Aura!
+  const glowR = e.r + 7 + Math.sin(state.prismAngle * 6 + e.walkPhase) * 2;
+  ctx.fillStyle = colId === 'black' ? 'rgba(127,219,255,0.28)' : `${colHex}44`;
+  ctx.beginPath(); ctx.arc(e.x, e.y + bob, glowR, 0, Math.PI * 2); ctx.fill();
+
+  // Outer layer ring for Generals/Bosses
+  if (e.layers.length - e.layerIdx > 1) {
+    const nextCol = COLORS[e.layers[e.layerIdx + 1]]?.hex || '#fff';
+    ctx.strokeStyle = nextCol;
+    ctx.lineWidth = 4;
+    ctx.setLineDash([7, 4]);
+    ctx.beginPath(); ctx.arc(e.x, e.y + bob, e.r + 9, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Body / Goo alien host
+  ctx.fillStyle = e.hurtFlash > 0 ? '#ffffff' : colHex;
+  ctx.strokeStyle = colId === 'black' ? '#7fdbff' : '#ffffff';
+  ctx.lineWidth = e.rank === 'king' ? 4 : 2.5;
+  ctx.beginPath(); ctx.arc(e.x, e.y + bob, e.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  // Mood Eyes / Crown
+  ctx.fillStyle = '#111';
+  ctx.beginPath();
+  ctx.arc(e.x - e.r * 0.3, e.y - 3 + bob, e.rank === 'king' ? 5 : 3.4, 0, Math.PI * 2);
+  ctx.arc(e.x + e.r * 0.3, e.y - 3 + bob, e.rank === 'king' ? 5 : 3.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(e.x - e.r * 0.3 + 1, e.y - 4 + bob, 1.4, 0, Math.PI * 2);
+  ctx.arc(e.x + e.r * 0.3 + 1, e.y - 4 + bob, 1.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // King Do-Do crown!
+  if (e.rank === 'king' || e.rank === 'general') {
+    ctx.fillStyle = e.rank === 'king' ? '#ffe066' : '#f1c40f';
+    ctx.strokeStyle = '#7a5800'; ctx.lineWidth = 2;
+    const cy = e.y - e.r + 2 + bob;
+    ctx.beginPath();
+    ctx.moveTo(e.x - 16, cy); ctx.lineTo(e.x - 12, cy - 16); ctx.lineTo(e.x - 4, cy - 6);
+    ctx.lineTo(e.x, cy - 20); ctx.lineTo(e.x + 4, cy - 6); ctx.lineTo(e.x + 12, cy - 16);
+    ctx.lineTo(e.x + 16, cy); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+
+  // Color label badge (colorblind-friendly!)
+  ctx.fillStyle = 'rgba(0,0,0,0.75)';
+  roundRect(ctx, e.x - 24, e.y + e.r + 4, 48, 15, 5); ctx.fill();
+  ctx.fillStyle = colId === 'black' ? '#7fdbff' : cObj.glow;
+  ctx.font = '900 9.5px Trebuchet MS';
+  ctx.textAlign = 'center';
+  ctx.fillText(cObj.name.toUpperCase(), e.x, e.y + e.r + 14.5);
+
+  // Combo priming ring (Red+Blue / Blue+Yellow)
+  if (e.lastPrimary && e.lastPrimary.timer > 0) {
+    const rec = MIX_RECIPES[colId];
+    if (rec) {
+      const need = rec.find(c => c !== e.lastPrimary.color);
+      ctx.strokeStyle = COLORS[need].glow;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(e.x, e.y + bob, e.r + 13, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+
+  // Goobah Gobb Speech Bubble
+  if (e.talkShow > 0) {
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    roundRect(ctx, e.x - 42, e.y - e.r - 36, 84, 19, 8); ctx.fill();
+    ctx.fillStyle = '#111';
+    ctx.font = '800 9.5px Trebuchet MS';
+    ctx.fillText(e.talkText, e.x, e.y - e.r - 23);
+  }
+
+  // Chill frost tint
+  if (e.chillTimer > 0) {
+    ctx.strokeStyle = '#7ee2ff'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(e.x, e.y + bob, e.r + 3, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawHero(h, idx) {
+  if (h.hp <= 0) return;
+  const isP1 = !state.isDemo && idx === state.p1HeroIdx;
+  const isP2 = !state.isDemo && state.mode === '2p' && idx === state.p2HeroIdx;
+  const jumpScale = h.jumpTimer > 0 ? 1 + Math.sin(h.jumpTimer / 0.45 * Math.PI) * 0.35 : 1;
+  const bob = Math.sin(h.walkPhase) * 2.2;
+
+  ctx.save();
+  // Active player selection ring
+  if (isP1 || isP2) {
+    ctx.strokeStyle = isP1 ? '#ffd447' : '#38bdf8';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(h.x, h.y + 8, h.r + 9, (h.r + 9) * 0.72, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  // Subtle visor cone for P1
+  if (isP1 && !state.mission.darkMode) {
+    ctx.save();
+    ctx.translate(h.x, h.y);
+    ctx.rotate(h.aim);
+    ctx.fillStyle = 'rgba(126, 226, 255, 0.06)';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 260, -0.45, 0.45); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  // Drop shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.34)';
+  ctx.beginPath(); ctx.ellipse(h.x, h.y + h.r * 0.72, h.r * 0.9, h.r * 0.45, 0, 0, Math.PI * 2); ctx.fill();
+
+  ctx.translate(h.x, h.y + bob);
+  ctx.scale(jumpScale, jumpScale);
+
+  // Paintball marker & hopper (rotated toward aim)
+  ctx.save();
+  ctx.rotate(h.aim);
+  const kick = h.recoil * 5;
+  const hopperCol = isP1 ? getEffectiveColorHex(state.p1Color) : isP2 ? getEffectiveColorHex(state.p2Color) : getEffectiveColorHex(h.color);
+  // Barrel
+  ctx.fillStyle = '#2b3036';
+  roundRect(ctx, 8 - kick, -3.5, 22, 7, 3); ctx.fill();
+  // Hopper showing loaded paintball color!
+  ctx.fillStyle = hopperCol;
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(11 - kick, -7, 6.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.restore();
+
+  // Jersey body
+  ctx.fillStyle = h.hurtFlash > 0 ? '#ffffff' : h.jersey;
+  ctx.strokeStyle = h.trim; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(0, 0, h.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  // Bonded Ambassador Mask Visor!
+  ctx.save();
+  ctx.rotate(h.aim);
+  ctx.fillStyle = h.helmet;
+  ctx.beginPath(); ctx.arc(3, 0, h.r * 0.68, -1.1, 1.1); ctx.fill();
+  // Glowing visor lens
+  ctx.fillStyle = h.trim;
+  roundRect(ctx, 6, -8, 8, 16, 4); ctx.fill();
+  ctx.restore();
+
+  // Name tag
+  ctx.fillStyle = 'rgba(0,0,0,0.68)';
+  roundRect(ctx, -28, -h.r - 22, 56, 14, 5); ctx.fill();
+  ctx.fillStyle = isP1 ? '#ffe066' : isP2 ? '#7ee2ff' : '#e6f0ea';
+  ctx.font = '900 9.5px Trebuchet MS';
+  ctx.textAlign = 'center';
+  ctx.fillText(isP1 ? `P1 ${h.name}` : isP2 ? `P2 ${h.name}` : h.name, 0, -h.r - 12);
+
+  ctx.restore();
+}
+
+function drawProjectile(p) {
+  ctx.save();
+  const hex = getEffectiveColorHex(p.color);
+  // Trail
+  ctx.strokeStyle = `${hex}66`;
+  ctx.lineWidth = p.r * 1.1;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(p.x, p.y);
+  ctx.lineTo(p.x - p.vx * 0.025, p.y - p.vy * 0.025);
+  ctx.stroke();
+
+  ctx.fillStyle = hex;
+  ctx.strokeStyle = p.owner === 'enemy' ? '#000' : (p.color === 'black' ? '#7fdbff' : '#fff');
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  // Highlight sheen
+  ctx.fillStyle = 'rgba(255,255,255,0.65)';
+  ctx.beginPath(); ctx.arc(p.x - p.r * 0.3, p.y - p.r * 0.3, p.r * 0.3, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawDarkOverlay() {
+  const et = state.heroes[0];
+  const p1 = state.heroes[state.p1HeroIdx];
+  ctx.save();
+  const mctx = darkCtx;
+  mctx.globalCompositeOperation = 'source-over';
+  mctx.clearRect(0, 0, WORLD_W, WORLD_H);
+  mctx.fillStyle = 'rgba(8, 14, 14, 0.72)';
+  mctx.fillRect(0, 0, WORLD_W, WORLD_H);
+  mctx.globalCompositeOperation = 'destination-out';
+
+  // Light around Tested Lemonade
+  const s = state.mission.standPos;
+  punchLight(mctx, s.x, s.y, 180);
+  // Light around active player
+  if (p1 && p1.hp > 0) punchLight(mctx, p1.x, p1.y, 240);
+  // Wide Night Vision light around E.T.!
+  if (et && et.hp > 0) {
+    punchLight(mctx, et.x, et.y, 330);
+    mctx.save();
+    mctx.translate(et.x, et.y);
+    mctx.rotate(et.aim);
+    const cg = mctx.createRadialGradient(0, 0, 20, 0, 0, 480);
+    cg.addColorStop(0, 'rgba(0,0,0,1)');
+    cg.addColorStop(1, 'rgba(0,0,0,0)');
+    mctx.fillStyle = cg;
+    mctx.beginPath(); mctx.moveTo(0, 0); mctx.arc(0, 0, 480, -0.58, 0.58); mctx.closePath(); mctx.fill();
+    mctx.restore();
+  }
+  ctx.drawImage(darkCanvas, 0, 0);
+  ctx.restore();
+}
+function punchLight(mctx, x, y, r) {
+  const g = mctx.createRadialGradient(x, y, r * 0.2, x, y, r);
+  g.addColorStop(0, 'rgba(0,0,0,1)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  mctx.fillStyle = g;
+  mctx.beginPath(); mctx.arc(x, y, r, 0, Math.PI * 2); mctx.fill();
+}
+
+function roundRect(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+
+// ============================================================
+// HUD RENDERING
+// ============================================================
+function renderMissionGrid() {
+  DOM.missionGrid.innerHTML = '';
+  for (const m of MISSIONS) {
+    const done = state.completedIds.has(m.id);
+    const btn = document.createElement('button');
+    btn.className = 'mission-card' + (done ? ' done' : '');
+    btn.innerHTML = `
+      <div class="ep"><span>${m.ep}</span><span>${done ? '✓' : '▶'}</span></div>
+      <div class="mtitle">${m.title}</div>
+      <div class="munlock">${m.unlockLabel || m.lesson}</div>
+    `;
+    btn.onclick = () => { SFX.unlock(); openBrief(m); };
+    DOM.missionGrid.appendChild(btn);
+  }
+}
+
+function renderHeroesUI() {
+  DOM.heroesBar.innerHTML = '';
+  state.heroes.forEach((h, i) => {
+    const isP1 = i === state.p1HeroIdx;
+    const isP2 = state.mode === '2p' && i === state.p2HeroIdx;
+    const chip = document.createElement('div');
+    chip.className = 'hero-chip' + (isP1 ? ' active' : '') + (isP2 ? ' p2' : '') + (h.hp <= 0 ? ' down' : '');
+    chip.onclick = () => { if (state.mode === '1p' && state.phase === 'playing') switchP1Hero(i); };
+    chip.innerHTML = `
+      <div class="swatch-dot" style="background:${h.jersey}; border-color:${h.trim}"></div>
+      <div class="hero-meta">
+        <div class="hn"><span>${h.name}</span><span class="hbadge">${isP1 ? 'P1' : isP2 ? `P2·${COLORS[state.p2Color].name}` : 'AI'}</span></div>
+        <div class="bar-track"><div class="bar-fill" id="hp-${h.id}" style="width:100%; background:${h.trim}"></div></div>
+        <div class="cd-track"><div class="cd-fill" id="cd-${h.id}" style="width:100%"></div></div>
+      </div>
+    `;
+    DOM.heroesBar.appendChild(chip);
+  });
+}
+
+function renderHopperUI() {
+  DOM.hopperBar.innerHTML = '';
+  POD_ORDER.forEach((cId, i) => {
+    const c = COLORS[cId];
+    const unlocked = state.unlockedColors.has(cId);
+    const btn = document.createElement('button');
+    btn.className = 'pod-btn' + (state.p1Color === cId ? ' selected' : '') + (!unlocked ? ' locked' : '');
+    const orbBg = cId === 'prism'
+      ? 'conic-gradient(#e63946,#f4c430,#2ecc71,#1d8cf8,#8e44ad,#e63946)'
+      : c.hex;
+    btn.innerHTML = `
+      <span class="pod-key">${i+1}</span>
+      <span class="pod-orb" style="background:${orbBg}; ${cId==='black'?'border-color:#7fdbff':''}"></span>
+      <span class="pod-label">${c.name}</span>
+    `;
+    btn.onclick = () => { if (unlocked) selectP1Color(cId); };
+    DOM.hopperBar.appendChild(btn);
+  });
+
+  // Water pod button
+  const sep = document.createElement('div'); sep.className = 'pod-divider';
+  DOM.hopperBar.appendChild(sep);
+  const wUnlocked = state.unlockedColors.has('water');
+  const wBtn = document.createElement('button');
+  wBtn.className = 'pod-btn' + (!wUnlocked ? ' locked' : '');
+  wBtn.innerHTML = `
+    <span class="pod-key">E</span>
+    <span class="pod-orb" style="background:#38bdf8"></span>
+    <span class="pod-label">H₂O</span>
+  `;
+  wBtn.onclick = () => { if (wUnlocked) tossWaterPod(state.heroes[state.p1HeroIdx], state.p1HeroIdx); };
+  DOM.hopperBar.appendChild(wBtn);
+}
+
+function updateHudLive() {
+  DOM.hudEp.textContent = state.mission.endless ? `WAVE ${state.endlessWave}` : `${state.mission.ep} · W${state.waveIdx + 1}/${state.mission.waves.length}`;
+  DOM.hudSplurfs.textContent = `Splurfs: ${state.enemies.length}`;
+  DOM.hudRescued.textContent = `💧 ${state.rescuedCount}${state.hosts.length > 0 ? ` (${state.hosts.length} need!)` : ''}`;
+  DOM.hudScore.textContent = state.score.toLocaleString();
+
+  for (const h of state.heroes) {
+    const hpEl = document.getElementById(`hp-${h.id}`);
+    const cdEl = document.getElementById(`cd-${h.id}`);
+    if (hpEl) hpEl.style.width = `${clamp((h.hp / h.maxHp) * 100, 0, 100)}%`;
+    if (cdEl) cdEl.style.width = `${clamp((1 - h.powerCd / h.powerMax) * 100, 0, 100)}%`;
+  }
+
+  // Boss layered health bar
+  const boss = state.enemies.find(e => e.rank === 'king' || e.rank === 'general');
+  if (boss) {
+    DOM.bossWrap.classList.add('show');
+    DOM.bossName.textContent = boss.name.toUpperCase();
+    const curCol = getCurrentEnemyColor(boss);
+    DOM.bossHint.textContent = `HIT: ${COLORS[curCol].name.toUpperCase()}`;
+    DOM.bossHint.style.color = COLORS[curCol].glow;
+    DOM.bossLayers.innerHTML = boss.layers.map((c, idx) => {
+      let pct = 0;
+      if (idx > boss.layerIdx) pct = 100;
+      else if (idx === boss.layerIdx) pct = clamp((boss.hp / boss.maxHp) * 100, 0, 100);
+      return `<div class="boss-layer-seg"><div class="boss-layer-fill" style="width:${pct}%; background:${COLORS[c].hex}"></div></div>`;
+    }).join('');
+  } else {
+    DOM.bossWrap.classList.remove('show');
+  }
+}
+
+// ============================================================
+// MENUS, BRIEFING, PAUSE & ENDING FLOW
+// ============================================================
+function openBrief(m) {
+  state.mission = m;
+  state.phase = 'brief';
+  DOM.screenTitle.classList.add('hidden');
+  DOM.screenResult.classList.add('hidden');
+  DOM.screenBrief.classList.remove('hidden');
+  document.getElementById('brief-ep').textContent = `${m.ep} · ${m.arena}`;
+  document.getElementById('brief-title').textContent = m.title;
+  document.getElementById('brief-arena').textContent = m.theme === 'speedball' ? 'Inflatable Speedball Bunkers' : m.theme === 'night' ? 'Low-Light Stealth Operation' : 'Scenario Field Mission';
+  document.getElementById('brief-speaker').textContent = m.speaker;
+  document.getElementById('brief-text').textContent = m.brief;
+  document.getElementById('brief-lesson').textContent = `⭐ Story Theme: ${m.lesson}`;
+  const ub = document.getElementById('brief-unlock-container');
+  if (m.unlockLabel) {
+    const colBg = m.unlockColor === 'prism'
+      ? 'conic-gradient(#e63946,#f4c430,#2ecc71,#1d8cf8,#8e44ad,#e63946)'
+      : (COLORS[m.unlockColor]?.hex || '#ffd447');
+    ub.innerHTML = `<div class="unlock-box"><div class="unlock-orb" style="background:${colBg}"></div><div><strong style="color:#ffe066;font-size:12px;">NEW GEAR FROM CUPCAKE</strong><div style="font-size:13px;">${m.unlockLabel}</div></div></div>`;
+  } else { ub.innerHTML = ''; }
+}
+
+function startCurrentBrief() {
+  SFX.unlock();
+  loadMission(state.mission, false);
+}
+
+function pauseGame() {
+  state.phase = 'paused';
+  input.mouseDown = false;
+  DOM.screenPause.classList.remove('hidden');
+}
+function resumeGame() {
+  state.phase = 'playing';
+  DOM.screenPause.classList.add('hidden');
+}
+function returnToTitle() {
+  state.phase = 'title';
+  input.mouseDown = false;
+  DOM.hud.classList.add('hidden');
+  DOM.screenPause.classList.add('hidden');
+  DOM.screenBrief.classList.add('hidden');
+  DOM.screenResult.classList.add('hidden');
+  DOM.screenTitle.classList.remove('hidden');
+  renderMissionGrid();
+  loadMission(MISSIONS[0], true);
+}
+
+function finishMission(won) {
+  state.phase = 'result';
+  input.mouseDown = false;
+  DOM.hud.classList.add('hidden');
+  DOM.screenResult.classList.remove('hidden');
+
+  if (won && !state.mission.endless) {
+    state.completedIds.add(state.mission.id);
+    saveProgress();
+  }
+  won ? SFX.victory() : SFX.fail();
+
+  const acc = state.shotsFired > 0 ? Math.round((state.shotsHit / state.shotsFired) * 100) : 0;
+  document.getElementById('res-kicker').textContent = won ? (state.mission.id === 8 ? 'Season 1 Finale Cleared!' : 'Mission Complete!') : 'Team Down!';
+  document.getElementById('res-title').textContent = won ? state.mission.title : 'Regroup at Tested Lemonade';
+  document.getElementById('res-lesson').textContent = `⭐ ${state.mission.lesson || 'Teamwork & Hydration'}`;
+  document.getElementById('res-speaker').textContent = won ? 'Princess Cupcake · Debrief' : 'Kipita AI · Encouragement';
+  document.getElementById('res-text').textContent = won
+    ? (state.mission.outro || `Great run! You cleared Wave ${state.endlessWave} in Speedball Arcade!`)
+    : 'Every Young Gun falls sometimes! Use bunkers for cover, dip into the yellow Tested Lemonade stand to heal, and watch your color match!';
+
+  document.getElementById('res-stats').innerHTML = `
+    <div class="stat-card"><div class="v">${state.score.toLocaleString()}</div><div class="k">Score</div></div>
+    <div class="stat-card"><div class="v">${state.rescuedCount}</div><div class="k">Hosts Rescued</div></div>
+    <div class="stat-card"><div class="v">${state.combosCount}</div><div class="k">Color-Mix Combos</div></div>
+  `;
+
+  const ub = document.getElementById('res-unlock-container');
+  if (won && state.mission.unlockLabel) {
+    ub.innerHTML = `<div class="unlock-box"><div class="unlock-orb" style="background:${state.mission.unlockColor==='prism'?'conic-gradient(#e63946,#f4c430,#2ecc71,#1d8cf8,#8e44ad,#e63946)':COLORS[state.mission.unlockColor]?.hex||'#ffd447'}"></div><div><strong style="color:#ffe066;font-size:12px;">GEAR EARNED</strong><div style="font-size:13px;">${state.mission.unlockLabel}</div></div></div>`;
+  } else { ub.innerHTML = ''; }
+
+  const isFinaleChoice = won && state.mission.id === 8;
+  document.getElementById('finale-choices').style.display = isFinaleChoice ? 'block' : 'none';
+  document.getElementById('res-normal-actions').style.display = isFinaleChoice ? 'none' : 'flex';
+
+  const nextBtn = document.getElementById('btn-next-mission');
+  const nextM = MISSIONS.find(m => m.id === state.mission.id + 1);
+  if (won && nextM) {
+    nextBtn.style.display = 'inline-flex';
+    nextBtn.textContent = `▶ Next: ${nextM.ep} ${nextM.title}`;
+    nextBtn.onclick = () => openBrief(nextM);
+  } else {
+    nextBtn.style.display = 'none';
+  }
+}
+
+// Button Wire-up
+document.getElementById('mode-1p').onclick = () => {
+  state.mode = '1p';
+  document.getElementById('mode-1p').classList.add('active');
+  document.getElementById('mode-2p').classList.remove('active');
+};
+document.getElementById('mode-2p').onclick = () => {
+  state.mode = '2p';
+  document.getElementById('mode-2p').classList.add('active');
+  document.getElementById('mode-1p').classList.remove('active');
+};
+document.getElementById('btn-play-story').onclick = () => { SFX.unlock(); openBrief(MISSIONS[0]); };
+document.getElementById('btn-play-arcade').onclick = () => { SFX.unlock(); loadMission(ARCADE_MISSION, false); };
+document.getElementById('btn-toggle-help').onclick = () => {
+  const d = DOM.helpDrawer;
+  d.style.display = d.style.display === 'none' ? 'block' : 'none';
+};
+document.getElementById('btn-start-mission').onclick = startCurrentBrief;
+document.getElementById('btn-brief-back').onclick = returnToTitle;
+document.getElementById('btn-pause').onclick = () => state.phase === 'playing' ? pauseGame() : resumeGame();
+document.getElementById('btn-resume').onclick = resumeGame;
+document.getElementById('btn-restart-mission').onclick = () => loadMission(state.mission, false);
+document.getElementById('btn-pause-menu').onclick = returnToTitle;
+document.getElementById('btn-retry-mission').onclick = () => loadMission(state.mission, false);
+document.getElementById('btn-res-menu').onclick = returnToTitle;
+document.getElementById('btn-mute').onclick = (e) => {
+  SFX.muted = !SFX.muted;
+  e.currentTarget.innerHTML = SFX.muted
+    ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ff6b6b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>'
+    : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>';
+};
+document.getElementById('btn-scan').onclick = () => triggerScanPulse(state.heroes[state.p1HeroIdx]);
+document.getElementById('btn-water').onclick = () => tossWaterPod(state.heroes[state.p1HeroIdx], state.p1HeroIdx);
+document.getElementById('btn-power').onclick = () => activateHeroPower(state.heroes[state.p1HeroIdx], state.p1Color);
+
+document.getElementById('btn-choice-share').onclick = () => {
+  document.getElementById('res-speaker').textContent = 'Season 1 Finale · Goodwill Ending';
+  document.getElementById('res-text').textContent = 'The Young Guns chose goodwill over revenge—helping share fresh water with dying Planet Splurf! King Do-Do bows in peace… though Kipita detects one rogue Splurf ship still lurking beyond the moon. TO BE CONTINUED IN SEASON 2!';
+  document.getElementById('finale-choices').style.display = 'none';
+  document.getElementById('res-normal-actions').style.display = 'flex';
+  SFX.rescue();
+};
+document.getElementById('btn-choice-seal').onclick = () => {
+  document.getElementById('res-speaker').textContent = 'Season 1 Finale · Guarded Portal Ending';
+  document.getElementById('res-text').textContent = 'Earth is safe for now—but Cupcake reminds the team: “Understanding the other side is how we truly win peace.” Will the Splurfs find another way back? TO BE CONTINUED IN SEASON 2!';
+  document.getElementById('finale-choices').style.display = 'none';
+  document.getElementById('res-normal-actions').style.display = 'flex';
+  SFX.victory();
+};
+
+// Boot into animated live-field Title Screen!
+renderMissionGrid();
+loadMission(MISSIONS[0], true);
+requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>
