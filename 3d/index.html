@@ -1,0 +1,2250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Ambassadors of Paintball 3D FPS — The Young Guns</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%231d8cf8' stroke='%23ffd447' stroke-width='3'/%3E%3Ccircle cx='11' cy='11' r='4' fill='%23fff' opacity='0.8'/%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #0d1612;
+    font-family: 'Trebuchet MS', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: #f4f7f5;
+  }
+  #scene-canvas {
+    display: block; width: 100vw; height: 100vh; cursor: crosshair; touch-action: none;
+  }
+
+  /* Visor screen tint overlay */
+  #visor-fx {
+    position: fixed; inset: 0; pointer-events: none; z-index: 6;
+    transition: background 0.25s ease, box-shadow 0.25s ease;
+  }
+  #visor-fx.nv {
+    background: radial-gradient(circle at 50% 50%, rgba(72, 255, 168, 0.08) 0%, rgba(10, 46, 30, 0.42) 100%);
+    box-shadow: inset 0 0 110px rgba(0, 255, 150, 0.32);
+  }
+  #visor-fx.thermal {
+    background: radial-gradient(circle at 50% 50%, rgba(255, 120, 60, 0.06) 0%, rgba(45, 14, 54, 0.34) 100%);
+    box-shadow: inset 0 0 110px rgba(255, 100, 50, 0.28);
+  }
+  #visor-fx.hydro {
+    background: radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.06) 0%, rgba(8, 38, 66, 0.32) 100%);
+    box-shadow: inset 0 0 110px rgba(56, 189, 248, 0.32);
+  }
+  #damage-flash {
+    position: fixed; inset: 0; pointer-events: none; z-index: 7;
+    background: radial-gradient(circle, transparent 48%, rgba(230, 57, 70, 0.55) 100%);
+    opacity: 0; transition: opacity 0.14s ease;
+  }
+  #scan-flash {
+    position: fixed; inset: 0; pointer-events: none; z-index: 8;
+    border: 4px solid rgba(126, 226, 255, 0.7);
+    opacity: 0; transition: opacity 0.35s ease;
+  }
+
+  /* Crosshair & hit marker */
+  #crosshair {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    pointer-events: none; z-index: 12; width: 28px; height: 28px;
+  }
+  #crosshair.hidden { display: none; }
+  .ch-dot {
+    position: absolute; top: 50%; left: 50%; width: 5px; height: 5px;
+    border-radius: 50%; transform: translate(-50%, -50%);
+    background: #fff; box-shadow: 0 0 4px rgba(0,0,0,0.9);
+  }
+  .ch-tick {
+    position: absolute; background: #ffd447; box-shadow: 0 0 3px rgba(0,0,0,0.85);
+    border-radius: 2px;
+  }
+  .ch-t { top: 0; left: 50%; width: 2px; height: 7px; transform: translateX(-50%); }
+  .ch-b { bottom: 0; left: 50%; width: 2px; height: 7px; transform: translateX(-50%); }
+  .ch-l { left: 0; top: 50%; width: 7px; height: 2px; transform: translateY(-50%); }
+  .ch-r { right: 0; top: 50%; width: 7px; height: 2px; transform: translateY(-50%); }
+  #hit-marker {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 24px; height: 24px; pointer-events: none; z-index: 13; opacity: 0;
+    transition: opacity 0.08s;
+  }
+  #hit-marker::before, #hit-marker::after {
+    content: ''; position: absolute; top: 50%; left: 50%; width: 20px; height: 2.5px;
+    background: #fff; border-radius: 2px; box-shadow: 0 0 4px rgba(0,0,0,0.8);
+  }
+  #hit-marker::before { transform: translate(-50%, -50%) rotate(45deg); }
+  #hit-marker::after  { transform: translate(-50%, -50%) rotate(-45deg); }
+
+  /* Floating 3D-projected callouts */
+  #floaters-layer { position: fixed; inset: 0; pointer-events: none; z-index: 11; overflow: hidden; }
+  .floater {
+    position: absolute; font-weight: 900; font-size: 14px; letter-spacing: 0.03em;
+    text-shadow: 0 2px 5px rgba(0,0,0,0.9), 0 0 2px rgba(0,0,0,0.9);
+    transform: translate(-50%, -50%); white-space: nowrap;
+    pointer-events: none;
+  }
+
+  /* Pointer-lock prompt pill */
+  #lock-prompt {
+    position: fixed; top: 62%; left: 50%; transform: translate(-50%, -50%);
+    padding: 8px 16px; border-radius: 999px;
+    background: rgba(12, 22, 18, 0.85); border: 1px solid rgba(255, 212, 71, 0.65);
+    color: #ffe066; font-size: 12px; font-weight: 800; letter-spacing: 0.04em;
+    pointer-events: none; z-index: 14; display: none;
+    backdrop-filter: blur(4px);
+  }
+  #lock-prompt.show { display: block; }
+
+  /* Overlays */
+  .overlay {
+    position: fixed; inset: 0; z-index: 30;
+    display: flex; align-items: center; justify-content: center;
+    padding: 12px;
+    background: rgba(8, 16, 13, 0.56);
+    backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+  }
+  .overlay.hidden { display: none; }
+  .panel {
+    width: 100%; max-width: 880px; max-height: 96vh; overflow-y: auto;
+    background: linear-gradient(175deg, rgba(20, 36, 29, 0.94) 0%, rgba(12, 22, 18, 0.96) 100%);
+    border: 2px solid rgba(255, 224, 102, 0.34);
+    border-radius: 20px; padding: 18px 24px;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.12);
+  }
+  .panel-narrow { max-width: 520px; text-align: center; }
+
+  .top-meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+  .brand-kicker {
+    display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 0.13em;
+    text-transform: uppercase; color: #132119; background: #ffd447;
+    padding: 3px 10px; border-radius: 999px;
+  }
+  .link-2d {
+    font-size: 12px; font-weight: 800; color: #7ee2ff; text-decoration: none;
+    border: 1px solid rgba(126, 226, 255, 0.35); padding: 4px 10px; border-radius: 999px;
+    background: rgba(56, 189, 248, 0.1);
+  }
+  .link-2d:hover { background: rgba(56, 189, 248, 0.22); }
+  h1.title {
+    font-size: clamp(24px, 4vw, 36px); line-height: 1.04; font-weight: 900;
+    color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,0.4);
+  }
+  .subtitle { font-size: 13px; color: #b9cfc0; margin-top: 4px; line-height: 1.38; }
+
+  .section-label {
+    font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;
+    color: #93b09c; margin: 12px 0 7px;
+  }
+
+  .hero-select-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  }
+  .hero-card {
+    background: rgba(255,255,255,0.05); border: 2px solid rgba(255,255,255,0.14);
+    border-radius: 13px; padding: 10px 11px; cursor: pointer; text-align: left; color: #f0f5f2;
+    transition: transform 0.12s, border-color 0.15s, background 0.15s;
+  }
+  .hero-card:hover { background: rgba(255,255,255,0.1); transform: translateY(-1px); }
+  .hero-card.active {
+    border-color: #ffd447; background: rgba(255, 212, 71, 0.14);
+  }
+  .hero-card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .swatch-dot { width: 15px; height: 15px; border-radius: 50%; border: 2px solid #fff; flex-shrink: 0; }
+  .hero-card .hc-name { font-size: 14px; font-weight: 900; }
+  .hero-card .hc-sub { font-size: 11px; color: #ffd447; font-weight: 700; }
+  .hero-card .hc-perk { font-size: 11px; color: #c4d7ca; line-height: 1.32; }
+
+  .arena-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  }
+  .arena-card {
+    background: rgba(255,255,255,0.05); border: 2px solid rgba(255,255,255,0.12);
+    border-radius: 12px; padding: 9px 11px; cursor: pointer; text-align: left; color: #f0f5f2;
+    transition: transform 0.12s, border-color 0.15s, background 0.15s;
+  }
+  .arena-card:hover { background: rgba(255,255,255,0.1); transform: translateY(-1px); }
+  .arena-card.active {
+    border-color: #56ccf2; background: rgba(56, 189, 248, 0.16);
+  }
+  .arena-card .ac-ep { font-size: 10px; font-weight: 800; color: #ffd447; letter-spacing: 0.08em; }
+  .arena-card .ac-title { font-size: 13px; font-weight: 900; margin: 2px 0; }
+  .arena-card .ac-desc { font-size: 11px; color: #abc2b4; line-height: 1.25; }
+
+  .cta-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+  .btn {
+    border: none; border-radius: 12px; padding: 11px 20px; font-size: 14px; font-weight: 900;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    transition: transform 0.12s, filter 0.15s; text-decoration: none;
+  }
+  .btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+  .btn-primary {
+    background: linear-gradient(180deg, #ffe066 0%, #f5b700 100%);
+    color: #16221b; box-shadow: 0 4px 0 #9f7500, 0 8px 20px rgba(245,183,0,0.28);
+  }
+  .btn-secondary {
+    background: rgba(255,255,255,0.1); color: #eef5f0;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  .controls-bar {
+    margin-top: 10px; padding: 8px 12px; border-radius: 10px;
+    background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.08);
+    font-size: 11.5px; color: #c7d9cd; line-height: 1.45;
+  }
+  .controls-bar kbd {
+    background: rgba(255,255,255,0.14); color: #fff; padding: 1px 5px;
+    border-radius: 4px; font-size: 10.5px; font-family: ui-monospace, Menlo, monospace;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+
+  /* In-game HUD */
+  #hud {
+    position: fixed; inset: 0; pointer-events: none; z-index: 15;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 10px 12px;
+  }
+  #hud.hidden { display: none; }
+  .hud-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .hero-hud-card {
+    background: rgba(12, 22, 18, 0.82); border: 2px solid rgba(255,255,255,0.2);
+    border-radius: 12px; padding: 8px 11px; min-width: 196px; backdrop-filter: blur(4px);
+  }
+  .hh-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 900; }
+  .bar-track { height: 7px; border-radius: 99px; background: rgba(255,255,255,0.16); overflow: hidden; margin-top: 5px; }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width 0.1s; }
+  .cd-track { height: 4px; border-radius: 99px; background: rgba(255,255,255,0.12); overflow: hidden; margin-top: 3px; }
+  .cd-fill { height: 100%; background: #ffd447; }
+  .squad-mini { display: flex; gap: 6px; margin-top: 5px; font-size: 10px; color: #b8ccc0; }
+  .squad-pip { display: inline-flex; align-items: center; gap: 4px; background: rgba(255,255,255,0.08); padding: 2px 6px; border-radius: 6px; }
+
+  .hud-center { text-align: center; flex: 1; max-width: 400px; }
+  .mission-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 14px; border-radius: 999px;
+    background: rgba(12, 22, 18, 0.84); border: 1px solid rgba(255,255,255,0.18);
+    font-size: 12px; font-weight: 800; backdrop-filter: blur(4px); white-space: nowrap;
+  }
+  .gold { color: #ffd447; } .aqua { color: #56ccf2; } .sep { opacity: 0.4; }
+  #boss-wrap {
+    margin: 6px auto 0; max-width: 340px; padding: 5px 10px; border-radius: 10px;
+    background: rgba(12, 22, 18, 0.9); border: 1px solid rgba(255,255,255,0.22);
+    display: none;
+  }
+  #boss-wrap.show { display: block; }
+  #boss-head { display: flex; justify-content: space-between; font-size: 11px; font-weight: 900; margin-bottom: 3px; }
+  #boss-layers { display: flex; gap: 4px; }
+  .boss-seg { flex: 1; height: 9px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.08); overflow: hidden; }
+  .boss-seg-fill { height: 100%; transition: width 0.1s; }
+
+  .hud-right { display: flex; align-items: center; gap: 6px; pointer-events: auto; }
+  .stat-pill {
+    padding: 6px 11px; border-radius: 10px;
+    background: rgba(12, 22, 18, 0.84); border: 1px solid rgba(255,255,255,0.18);
+    font-size: 12px; font-weight: 900; font-variant-numeric: tabular-nums;
+  }
+  .icon-btn {
+    min-width: 36px; height: 34px; padding: 0 6px; border-radius: 10px;
+    background: rgba(12, 22, 18, 0.84); border: 1px solid rgba(255,255,255,0.18);
+    color: #eef5f0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .icon-btn:hover { border-color: #ffd447; }
+
+  .hud-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
+  #kipita-toast {
+    max-width: 300px; display: flex; gap: 8px; align-items: flex-start;
+    padding: 8px 11px; border-radius: 12px;
+    background: rgba(10, 22, 28, 0.88); border: 1px solid rgba(86, 204, 242, 0.45);
+    backdrop-filter: blur(4px); transition: opacity 0.25s;
+  }
+  #kipita-toast.faded { opacity: 0.42; }
+  .kipita-badge {
+    width: 26px; height: 26px; border-radius: 8px; flex-shrink: 0;
+    background: linear-gradient(135deg, #56ccf2, #1d8cf8);
+    color: #0b1c2c; font-weight: 900; font-size: 12px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .kipita-text { font-size: 11.5px; line-height: 1.3; color: #e4f4fa; }
+  .kipita-text strong { color: #7ee2ff; display: block; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; }
+
+  .hopper-bar {
+    display: flex; gap: 5px; align-items: center; pointer-events: auto;
+    padding: 5px 8px; border-radius: 14px;
+    background: rgba(12, 22, 18, 0.86); border: 1px solid rgba(255,255,255,0.18);
+    backdrop-filter: blur(4px);
+  }
+  .pod-btn {
+    position: relative; min-width: 46px; height: 44px; padding: 3px 5px;
+    border-radius: 10px; border: 2px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.06); color: #f3f7f4; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  }
+  .pod-btn.selected { border-color: #ffd447; background: rgba(255, 212, 71, 0.2); transform: translateY(-2px); }
+  .pod-orb { width: 17px; height: 17px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.88); }
+  .pod-label { font-size: 9.5px; font-weight: 800; line-height: 1; }
+  .pod-key { position: absolute; top: 2px; left: 4px; font-size: 8.5px; font-weight: 900; opacity: 0.72; }
+  .pod-sep { width: 1px; height: 30px; background: rgba(255,255,255,0.18); margin: 0 2px; }
+
+  .action-pills { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; pointer-events: auto; }
+  .action-row { display: flex; gap: 5px; }
+  .action-pill {
+    padding: 6px 10px; border-radius: 9px; font-size: 11px; font-weight: 800;
+    background: rgba(12, 22, 18, 0.85); border: 1px solid rgba(255,255,255,0.2);
+    color: #eef5f0; cursor: pointer; white-space: nowrap;
+  }
+  .action-pill.visor { border-color: rgba(255, 212, 71, 0.55); color: #ffe066; }
+  .action-pill.water { border-color: rgba(86, 204, 242, 0.55); color: #7ee2ff; }
+  #stand-beacon {
+    font-size: 11px; font-weight: 800; color: #ffe066;
+    background: rgba(12, 22, 18, 0.78); padding: 4px 10px; border-radius: 999px;
+    border: 1px solid rgba(255, 212, 71, 0.4);
+  }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
+  .stat-card { background: rgba(0,0,0,0.26); border: 1px solid rgba(255,255,255,0.1); border-radius: 11px; padding: 10px; }
+  .stat-card .v { font-size: 22px; font-weight: 900; color: #ffd447; }
+  .stat-card .k { font-size: 11px; color: #a8c0b1; margin-top: 2px; }
+
+  @media (max-width: 760px) {
+    .hero-select-grid, .arena-grid { grid-template-columns: 1fr 1fr; }
+    #kipita-toast, .action-pills { display: none; }
+    .hud-center { display: none; }
+    .pod-btn { min-width: 36px; height: 38px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene-canvas"></canvas>
+
+<div id="visor-fx"></div>
+<div id="damage-flash"></div>
+<div id="scan-flash"></div>
+<div id="floaters-layer"></div>
+
+<div id="crosshair" class="hidden">
+  <div class="ch-tick ch-t"></div><div class="ch-tick ch-b"></div>
+  <div class="ch-tick ch-l"></div><div class="ch-tick ch-r"></div>
+  <div class="ch-dot" id="ch-dot"></div>
+</div>
+<div id="hit-marker"></div>
+<div id="lock-prompt">Click arena to lock mouse · Drag to look · ESC for menu</div>
+
+<!-- IN-GAME HUD -->
+<div id="hud" class="hidden">
+  <div class="hud-top">
+    <div class="hero-hud-card" id="hero-hud-card">
+      <div class="hh-row">
+        <span id="hh-name">Little Red</span>
+        <span id="hh-visor-state" class="gold">VISOR OFF</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" id="hh-hp" style="width:100%; background:#ff6b6b"></div></div>
+      <div class="cd-track"><div class="cd-fill" id="hh-cd" style="width:100%"></div></div>
+      <div class="squad-mini" id="squad-mini"></div>
+    </div>
+
+    <div class="hud-center">
+      <div class="mission-pill">
+        <span class="gold" id="hud-arena-tag">ARENA</span>
+        <span class="sep">|</span>
+        <span id="hud-splurfs">Splurfs: 0</span>
+        <span class="sep">|</span>
+        <span class="aqua" id="hud-rescued">💧 0</span>
+      </div>
+      <div id="boss-wrap">
+        <div id="boss-head"><span id="boss-name">BOSS</span><span id="boss-hit-color"></span></div>
+        <div id="boss-layers"></div>
+      </div>
+    </div>
+
+    <div class="hud-right">
+      <div class="stat-pill" id="hud-score">0</div>
+      <button class="icon-btn" id="btn-mute" title="Toggle Sound">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-pause" title="Pause / Switch Arena">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div id="kipita-toast">
+      <div class="kipita-badge">K</div>
+      <div class="kipita-text">
+        <strong id="kipita-speaker">Kipita AI</strong>
+        <span id="kipita-msg">Match each Splurf's glowing color! Press [V] for Visor Scan.</span>
+      </div>
+    </div>
+    <div class="hopper-bar" id="hopper-bar"></div>
+    <div class="action-pills">
+      <div id="stand-beacon">🍋 Tested Lemonade: 12m</div>
+      <div class="action-row">
+        <button class="action-pill visor" id="btn-visor">📡 VISOR [V]</button>
+        <button class="action-pill water" id="btn-water">💧 H₂O [E]</button>
+        <button class="action-pill" id="btn-power">⚡ PWR [Q]</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TITLE / HERO & ARENA SELECTOR -->
+<div class="overlay" id="screen-title">
+  <div class="panel">
+    <div class="top-meta">
+      <span class="brand-kicker">Ambassadors of Paintball · 3D First-Person Mode</span>
+      <a class="link-2d" href="../index.html">← Switch to 2D Squad Mode</a>
+    </div>
+    <h1 class="title">THE YOUNG GUNS 3D FPS</h1>
+    <p class="subtitle">Step inside your bonded government mask! Pick your brother, choose any Season 1 arena, scan disguised Splurfs, match colors, trigger Color-Mix Combos with your AI brothers, and hydrate rescued hosts!</p>
+
+    <div class="section-label">1. Select Your Hero (FPS Perspective & Visor)</div>
+    <div class="hero-select-grid" id="hero-select-grid"></div>
+
+    <div class="section-label">2. Select 3D Arena</div>
+    <div class="arena-grid" id="arena-grid"></div>
+
+    <div class="cta-row">
+      <button class="btn btn-primary" id="btn-deploy">🎯 DEPLOY IN 3D FPS</button>
+      <a class="btn btn-secondary" href="../index.html">Play 2D Story / Co-op</a>
+    </div>
+    <div class="controls-bar">
+      <kbd>WASD</kbd> Move · <kbd>Mouse</kbd> Look (click arena to lock, or drag!) · <kbd>Left-Click</kbd> Fire ·
+      <kbd>1</kbd>–<kbd>7</kbd> / Scroll Color Hopper · <kbd>E</kbd> / <kbd>Right-Click</kbd> Water Pod (H₂O) ·
+      <kbd>Q</kbd> Hero Power · <kbd>V</kbd> Visor + Scan Pulse · <kbd>Space</kbd> Jump (Super Jump for Little Red!) · <kbd>ESC</kbd> Pause / Switch
+    </div>
+  </div>
+</div>
+
+<!-- PAUSE / SWITCH MENU -->
+<div class="overlay hidden" id="screen-pause">
+  <div class="panel panel-narrow">
+    <span class="brand-kicker">Tested Lemonade Break</span>
+    <h1 class="title" style="font-size:28px; margin:6px 0;">Paused</h1>
+    <p class="subtitle" style="margin-bottom:14px;">Take a sip of water and jump back in—or pick another brother or 3D arena!</p>
+    <div class="cta-row" style="justify-content:center;">
+      <button class="btn btn-primary" id="btn-resume">▶ Resume</button>
+      <button class="btn btn-secondary" id="btn-restart">↻ Restart Arena</button>
+      <button class="btn btn-secondary" id="btn-menu">⌂ Hero / Arena Select</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULT OVERLAY -->
+<div class="overlay hidden" id="screen-result">
+  <div class="panel panel-narrow">
+    <span class="brand-kicker" id="res-kicker">Arena Cleared!</span>
+    <h1 class="title" id="res-title" style="font-size:28px; margin:6px 0;">Victory!</h1>
+    <p class="subtitle" id="res-text"></p>
+    <div class="stats-grid" id="res-stats"></div>
+    <div class="cta-row" style="justify-content:center;">
+      <button class="btn btn-primary" id="btn-res-replay">↻ Play Again</button>
+      <button class="btn btn-secondary" id="btn-res-menu">⌂ Switch Hero / Arena</button>
+      <a class="btn btn-secondary" href="../index.html">2D Mode</a>
+    </div>
+  </div>
+</div>
+
+<script src="./vendor/three.min.js"></script>
+<script>
+(() => {
+'use strict';
+
+if (typeof THREE === 'undefined') {
+  document.body.innerHTML = '<div style="padding:32px;color:#fff;font-family:sans-serif"><h2>3D Engine Missing</h2><p>Could not load <code>./vendor/three.min.js</code>. Make sure the <code>3d/vendor/</code> folder is present.</p></div>';
+  return;
+}
+
+// ============================================================
+// DATA: COLORS, HEROES & 6 SEASON 1 3D ARENAS
+// ============================================================
+const COLORS = {
+  red:    { id:'red',    hex:'#e63946', int:0xe63946, glow:'#ff7b86', name:'Red',    type:'Blaze',  key:'1' },
+  blue:   { id:'blue',   hex:'#1d8cf8', int:0x1d8cf8, glow:'#74c6ff', name:'Blue',   type:'Frost',  key:'2' },
+  black:  { id:'black',  hex:'#1e252c', int:0x1e252c, glow:'#7fdbff', name:'Black',  type:'Shade',  key:'3' },
+  yellow: { id:'yellow', hex:'#f4c430', int:0xf4c430, glow:'#ffe678', name:'Yellow', type:'Zap',    key:'4' },
+  purple: { id:'purple', hex:'#8e44ad', int:0x8e44ad, glow:'#d391ff', name:'Purple', type:'Boss',   key:'5' },
+  green:  { id:'green',  hex:'#2ecc71', int:0x2ecc71, glow:'#7dffb3', name:'Green',  type:'Slime',  key:'6' },
+  prism:  { id:'prism',  hex:'#ff79c6', int:0xff79c6, glow:'#ffffff', name:'Prism',  type:'King',   key:'7' },
+  water:  { id:'water',  hex:'#38bdf8', int:0x38bdf8, glow:'#a5e8ff', name:'H₂O',    type:'Water',  key:'E' }
+};
+const POD_ORDER = ['red','blue','black','yellow','purple','green','prism'];
+const MIX_RECIPES = { purple:['red','blue'], green:['blue','yellow'] };
+const GOOBAH_RAW = ['GOOBAH!', 'GOBB!', 'SPLURK!', 'BLORGH!', 'ZORPA!'];
+const GOOBAH_TRANS = ['(Water...)', '(So thirsty!)', '(Save Splurf!)', '(Need rain!)'];
+
+const HERO_DEFS = [
+  {
+    id:'et', name:'E.T.', full:'Solomon (14)', color:'black',
+    jersey:0x222831, trim:0x7fdbff, trimHex:'#7fdbff', hp:125, speed:11.5, jumpVel:10.5, fov:74,
+    visorClass:'nv', visorName:'NIGHT VISION', powerName:'Black Tornado', powerCd:7.0,
+    perk:'Night Vision reveals Shade Splurfs · Power [Q]: Black Tornado + Shadow Dash'
+  },
+  {
+    id:'red', name:'Little Red', full:'Daniel (12)', color:'red',
+    jersey:0xc92a2a, trim:0xffd447, trimHex:'#ffd447', hp:110, speed:12.0, jumpVel:16.8, fov:76,
+    visorClass:'thermal', visorName:'THERMAL', powerName:'Heat-Seeking Burst', powerCd:6.0,
+    perk:'Super Jump onto crates! · Thermal Visor · Power [Q]: 3 Homing Fireballs'
+  },
+  {
+    id:'turbo', name:'Turbo', full:'Ezra (8)', color:'blue',
+    jersey:0x1971c2, trim:0x74c0fc, trimHex:'#74c0fc', hp:100, speed:14.6, jumpVel:11.0, fov:82,
+    visorClass:'hydro', visorName:'HYDRO', powerName:'Hydro Splash', powerCd:5.2,
+    perk:'Fastest speed + auto-hydrates hosts on contact · Power [Q]: 5-Pod Hydro Wave'
+  }
+];
+
+const ARENAS = [
+  {
+    id:'crate', ep:'EP 1 · SCENARIO', title:'The Crate', desc:'Sunlit woods, fallen federal crate & pine trees.',
+    theme:'scenario', sky:0x8ecae6, fog:0x9cccd9, fogD:0.011, turfA:'#3a7043', turfB:'#32623b',
+    ambient:0.65, sunInt:0.95, sunCol:0xfff4d6, translated:false, dark:false, snow:false,
+    standPos:{ x:-26, z:0 },
+    bunkers:[
+      { x:0, z:0, w:6.5, d:4.2, h:2.8, kind:'crate', label:'TOP SECRET' },
+      { x:-12, z:-11, w:5.5, d:2.2, h:2.1, kind:'wood' },
+      { x:-12, z:11, w:5.5, d:2.2, h:2.1, kind:'wood' },
+      { x:12, z:-11, w:5.5, d:2.2, h:2.1, kind:'wood' },
+      { x:12, z:11, w:5.5, d:2.2, h:2.1, kind:'wood' },
+      { x:20, z:0, w:3.0, d:5.0, h:2.2, kind:'barrel' },
+      { x:-16, z:0, w:2.6, d:4.2, h:1.8, kind:'wood' }
+    ],
+    waves:[
+      [{c:'red',r:'grunt',n:3,d:true},{c:'blue',r:'grunt',n:2},{c:'black',r:'grunt',n:1}],
+      [{c:'red',r:'enforcer',n:1},{c:'red',r:'grunt',n:2},{c:'blue',r:'grunt',n:2},{c:'black',r:'grunt',n:2,d:true}]
+    ]
+  },
+  {
+    id:'frost', ep:'EP 3 · FROST', title:'Brain Freeze', desc:'Icy crystal bunkers, slick floors & falling snow.',
+    theme:'frost', sky:0xb8d9ee, fog:0xcde5f5, fogD:0.014, turfA:'#668da3', turfB:'#5a7f94',
+    ambient:0.75, sunInt:0.9, sunCol:0xe8f6ff, translated:false, dark:false, snow:true,
+    standPos:{ x:-26, z:0 },
+    bunkers:[
+      { x:-10, z:-12, w:5.8, d:2.4, h:2.4, kind:'ice' },
+      { x:-10, z:12, w:5.8, d:2.4, h:2.4, kind:'ice' },
+      { x:0, z:-5.5, w:3.4, d:3.4, h:2.8, kind:'ice' },
+      { x:0, z:5.5, w:3.4, d:3.4, h:2.8, kind:'ice' },
+      { x:13, z:-10, w:4.4, d:4.8, h:3.0, kind:'ice' },
+      { x:13, z:10, w:4.4, d:4.8, h:3.0, kind:'ice' }
+    ],
+    waves:[
+      [{c:'blue',r:'grunt',n:4},{c:'red',r:'grunt',n:2}],
+      [{c:'blue',r:'enforcer',n:2},{c:'blue',r:'grunt',n:3},{c:'black',r:'grunt',n:1}]
+    ]
+  },
+  {
+    id:'night', ep:'EP 4 · STEALTH', title:'Lights Out', desc:'Dark stadium field—E.T.’s Night Vision shines!',
+    theme:'night', sky:0x0f1a24, fog:0x0e1820, fogD:0.024, turfA:'#22362e', turfB:'#1c2e27',
+    ambient:0.28, sunInt:0.35, sunCol:0x88b4e6, translated:false, dark:true, snow:false,
+    standPos:{ x:-26, z:0 },
+    bunkers:[
+      { x:-11, z:0, w:3.2, d:11.0, h:2.6, kind:'wood' },
+      { x:1, z:-12, w:6.0, d:3.2, h:2.5, kind:'crate', label:'GEN-1' },
+      { x:1, z:12, w:6.0, d:3.2, h:2.5, kind:'crate', label:'GEN-2' },
+      { x:13, z:0, w:3.2, d:11.0, h:2.6, kind:'wood' },
+      { x:21, z:-13, w:3.2, d:3.2, h:2.2, kind:'barrel' },
+      { x:21, z:13, w:3.2, d:3.2, h:2.2, kind:'barrel' }
+    ],
+    waves:[
+      [{c:'black',r:'grunt',n:4,s:true},{c:'red',r:'grunt',n:2}],
+      [{c:'black',r:'enforcer',n:2,s:true},{c:'black',r:'grunt',n:3,s:true},{c:'yellow',r:'grunt',n:2}]
+    ]
+  },
+  {
+    id:'speedball', ep:'EP 5 · TOURNAMENT', title:'Speedball Showdown', desc:'Pro inflatable Doritos, Snake & Cans court!',
+    theme:'speedball', sky:0x74b9ff, fog:0x9bd0ff, fogD:0.0085, turfA:'#2e8449', turfB:'#277540',
+    ambient:0.68, sunInt:1.0, sunCol:0xfff9e6, translated:false, dark:false, snow:false,
+    standPos:{ x:-26, z:0 },
+    bunkers:[
+      { x:0, z:0, w:7.5, d:2.4, h:1.45, kind:'snake' },
+      { x:0, z:-9.5, w:5.5, d:2.5, h:2.3, kind:'can' },
+      { x:0, z:9.5, w:5.5, d:2.5, h:2.3, kind:'can' },
+      { x:-12, z:-12, w:4.4, d:3.2, h:2.6, kind:'dorito' },
+      { x:-12, z:12, w:4.4, d:3.2, h:2.6, kind:'dorito' },
+      { x:12, z:-12, w:4.4, d:3.2, h:2.6, kind:'dorito' },
+      { x:12, z:12, w:4.4, d:3.2, h:2.6, kind:'dorito' },
+      { x:19, z:0, w:2.8, d:4.6, h:2.6, kind:'can' },
+      { x:-15, z:-5.8, w:2.6, d:3.2, h:2.3, kind:'can' },
+      { x:-15, z:5.8, w:2.6, d:3.2, h:2.3, kind:'can' }
+    ],
+    waves:[
+      [{c:'yellow',r:'grunt',n:3},{c:'red',r:'grunt',n:2},{c:'blue',r:'grunt',n:2}],
+      [{c:'purple',r:'general',name:'General Boss-Blob',layers:['purple','red','blue']},{c:'yellow',r:'enforcer',n:1},{c:'blue',r:'grunt',n:2}]
+    ]
+  },
+  {
+    id:'plant', ep:'EP 7 · WATER PLANT', title:'Dry Spell', desc:'Blue H₂O tanks & translated Goobah Gobb!',
+    theme:'plant', sky:0x8fa8b5, fog:0x9eb4bf, fogD:0.011, turfA:'#626f78', turfB:'#58646d',
+    ambient:0.65, sunInt:0.9, sunCol:0xf5f8ff, translated:true, dark:false, snow:false,
+    standPos:{ x:-26, z:0 },
+    bunkers:[
+      { x:-11, z:-11, w:4.6, d:4.6, h:3.8, kind:'tank' },
+      { x:-11, z:11, w:4.6, d:4.6, h:3.8, kind:'tank' },
+      { x:1, z:0, w:5.6, d:5.6, h:4.2, kind:'tank' },
+      { x:13, z:-11, w:4.6, d:4.6, h:3.8, kind:'tank' },
+      { x:13, z:11, w:4.6, d:4.6, h:3.8, kind:'tank' },
+      { x:20, z:0, w:3.4, d:3.4, h:2.2, kind:'barrel' }
+    ],
+    waves:[
+      [{c:'green',r:'grunt',n:3},{c:'blue',r:'grunt',n:2},{c:'yellow',r:'grunt',n:2}],
+      [{c:'green',r:'general',name:'Foreman Splat-Slime',layers:['green','blue','yellow']},{c:'green',r:'enforcer',n:1},{c:'purple',r:'grunt',n:1}]
+    ]
+  },
+  {
+    id:'mothership', ep:'EP 8 · FINALE', title:'King Splurf Do-Do', desc:'Mothership deck, Planet Splurf & shifting Boss!',
+    theme:'mothership', sky:0x0f2530, fog:0x122b38, fogD:0.011, turfA:'#234c5c', turfB:'#1d404e',
+    ambient:0.55, sunInt:0.85, sunCol:0x9ce8ff, translated:true, dark:false, snow:false,
+    standPos:{ x:-26, z:0 },
+    bunkers:[
+      { x:-10, z:-10, w:3.8, d:3.8, h:3.2, kind:'pillar' },
+      { x:-10, z:10, w:3.8, d:3.8, h:3.2, kind:'pillar' },
+      { x:2, z:-13, w:6.5, d:2.4, h:2.4, kind:'pillar' },
+      { x:2, z:13, w:6.5, d:2.4, h:2.4, kind:'pillar' },
+      { x:13, z:-10, w:3.8, d:3.8, h:3.2, kind:'pillar' },
+      { x:13, z:10, w:3.8, d:3.8, h:3.2, kind:'pillar' }
+    ],
+    waves:[
+      [{c:'red',r:'grunt',n:2},{c:'blue',r:'grunt',n:2},{c:'green',r:'grunt',n:1},{c:'purple',r:'grunt',n:1}],
+      [{c:'prism',r:'king',name:'King Splurf Do-Do',layers:['red','yellow','green','blue','purple','black']},{c:'black',r:'grunt',n:1,s:true},{c:'yellow',r:'grunt',n:1}]
+    ]
+  }
+];
+
+const HALF_W = 32; // Field X: -32..+32 (64m wide)
+const HALF_D = 22; // Field Z: -22..+22 (44m deep)
+const EYE_H = 1.72;
+
+// ============================================================
+// SYNTHESIZED WEB AUDIO SFX
+// ============================================================
+class SoundFX {
+  constructor() { this.ctx = null; this.muted = false; }
+  unlock() {
+    if (this.muted) return;
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(()=>{});
+  }
+  tone(freq, dur, type='sine', vol=0.075, endFreq=null, delay=0) {
+    if (this.muted || !this.ctx) return;
+    const t0 = this.ctx.currentTime + delay;
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t0);
+    if (endFreq !== null) o.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(this.ctx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  shoot() { this.tone(310, 0.07, 'triangle', 0.08, 95); }
+  wrong() { this.tone(130, 0.1, 'sawtooth', 0.045, 75); }
+  hit() { this.tone(540, 0.07, 'square', 0.055, 220); }
+  pop() { this.tone(380, 0.13, 'triangle', 0.09, 780); this.tone(640, 0.11, 'sine', 0.06, 980, 0.03); }
+  combo() { [440,554,659,880].forEach((f,i)=>this.tone(f,0.18,'triangle',0.085,f*1.03,i*0.05)); }
+  water() { this.tone(480, 0.16, 'sine', 0.08, 860); this.tone(720, 0.15, 'sine', 0.05, 1200, 0.05); }
+  rescue() { [523,659,784,1046].forEach((f,i)=>this.tone(f,0.16,'sine',0.075,f*1.02,i*0.055)); }
+  scan() { this.tone(620, 0.28, 'sine', 0.065, 1340); }
+  power() { this.tone(240, 0.24, 'sawtooth', 0.06, 620); this.tone(480, 0.25, 'triangle', 0.07, 940, 0.06); }
+  hurt() { this.tone(160, 0.15, 'sawtooth', 0.075, 65); }
+  lemonade() { this.tone(660, 0.12, 'sine', 0.06, 990); this.tone(880, 0.14, 'sine', 0.06, 1320, 0.08); }
+  victory() { [523,659,784,659,1046].forEach((f,i)=>this.tone(f,0.24,'triangle',0.085,f,i*0.09)); }
+  fail() { [392,349,311,261].forEach((f,i)=>this.tone(f,0.24,'sawtooth',0.06,f*0.96,i*0.11)); }
+}
+const SFX = new SoundFX();
+
+// ============================================================
+// THREE.JS SCENE SETUP
+// ============================================================
+const canvas = document.getElementById('scene-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(76, window.innerWidth / window.innerHeight, 0.1, 220);
+scene.add(camera);
+
+const arenaGroup = new THREE.Group();
+scene.add(arenaGroup);
+const entityGroup = new THREE.Group();
+scene.add(entityGroup);
+const decalGroup = new THREE.Group();
+scene.add(decalGroup);
+
+// Shared geometries
+const GEO_BALL = new THREE.SphereGeometry(0.18, 10, 10);
+const GEO_PARTICLE = new THREE.SphereGeometry(0.14, 6, 6);
+const GEO_DECAL = new THREE.CircleGeometry(0.55, 12);
+
+// Procedural textures
+function makeTurfTexture(colA, colB, addLines) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const g = c.getContext('2d');
+  const stripes = 8;
+  for (let i = 0; i < stripes; i++) {
+    g.fillStyle = i % 2 === 0 ? colA : colB;
+    g.fillRect((i * 512) / stripes, 0, 512 / stripes + 1, 512);
+  }
+  // Subtle turf grain
+  for (let i = 0; i < 1800; i++) {
+    g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.05)';
+    g.fillRect(Math.random() * 512, Math.random() * 512, 3, 3);
+  }
+  if (addLines) {
+    g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 5;
+    g.strokeRect(8, 8, 496, 496);
+    g.beginPath(); g.moveTo(256, 8); g.lineTo(256, 504); g.stroke();
+    g.beginPath(); g.arc(256, 256, 52, 0, Math.PI * 2); g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.encoding = THREE.sRGBEncoding;
+  return tex;
+}
+
+function makeCrateTexture(label) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#8b6331'; g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = '#4e3315'; g.lineWidth = 18; g.strokeRect(9, 9, 238, 238);
+  g.strokeStyle = '#a87a42'; g.lineWidth = 12;
+  g.beginPath(); g.moveTo(24, 24); g.lineTo(232, 232); g.moveTo(232, 24); g.lineTo(24, 232); g.stroke();
+  if (label) {
+    g.fillStyle = 'rgba(20,16,10,0.68)'; g.fillRect(42, 102, 172, 52);
+    g.fillStyle = '#ffe082'; g.font = 'bold 26px Trebuchet MS'; g.textAlign = 'center';
+    g.fillText(label, 128, 137);
+  }
+  const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
+  return tex;
+}
+
+function makeLabelSprite(text, bg = 'rgba(0,0,0,0.78)', fg = '#ffffff', w = 256, h = 64, fontSize = 30) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  g.fillStyle = bg;
+  g.beginPath(); g.roundRect(6, 6, w - 12, h - 12, 16); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,0.4)'; g.lineWidth = 3; g.stroke();
+  g.fillStyle = fg; g.font = `900 ${fontSize}px Trebuchet MS, sans-serif`;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, w / 2, h / 2 + 1);
+  const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: true });
+  const sp = new THREE.Sprite(mat);
+  sp.scale.set(2.4 * (w / 256), 0.6 * (h / 64), 1);
+  sp.renderOrder = 20;
+  return sp;
+}
+
+function updateLabelSprite(sprite, text, bg, fg) {
+  const c = sprite.material.map.image;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, c.width, c.height);
+  g.fillStyle = bg;
+  g.beginPath(); g.roundRect(6, 6, c.width - 12, c.height - 12, 16); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 3; g.stroke();
+  g.fillStyle = fg; g.font = '900 30px Trebuchet MS, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, c.width / 2, c.height / 2 + 1);
+  sprite.material.map.needsUpdate = true;
+}
+
+// ============================================================
+// FPS PAINTBALL MARKER VIEWMODEL (attached to Camera!)
+// ============================================================
+const viewmodel = new THREE.Group();
+viewmodel.position.set(0.36, -0.30, -0.58);
+camera.add(viewmodel);
+
+const vmBodyMat = new THREE.MeshStandardMaterial({ color: 0x262c33, metalness: 0.45, roughness: 0.35 });
+const vmTrimMat = new THREE.MeshStandardMaterial({ color: 0xffd447, emissive: 0xffd447, emissiveIntensity: 0.25, roughness: 0.3 });
+const vmHopperMat = new THREE.MeshStandardMaterial({ color: 0xe63946, emissive: 0xe63946, emissiveIntensity: 0.35, roughness: 0.25 });
+
+// Receiver
+const vmBody = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.13, 0.46), vmBodyMat);
+viewmodel.add(vmBody);
+// Barrel
+const vmBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.03, 0.52, 12), vmBodyMat);
+vmBarrel.rotation.x = Math.PI / 2; vmBarrel.position.set(0, 0.025, -0.44);
+viewmodel.add(vmBarrel);
+// Barrel color ring
+const vmRing = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.06, 12), vmTrimMat);
+vmRing.rotation.x = Math.PI / 2; vmRing.position.set(0, 0.025, -0.58);
+viewmodel.add(vmRing);
+// Color-switching Hopper perched on top!
+const vmHopper = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 14), vmHopperMat);
+vmHopper.scale.set(0.84, 0.88, 1.32);
+vmHopper.position.set(0.02, 0.145, -0.05);
+viewmodel.add(vmHopper);
+// Hopper collar
+const vmNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.08, 10), vmBodyMat);
+vmNeck.position.set(0.015, 0.085, -0.05);
+viewmodel.add(vmNeck);
+// Side H2O water pod tube (left of barrel!)
+const vmWaterTube = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.022, 0.022, 0.24, 10),
+  new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 0.35, transparent: true, opacity: 0.88 })
+);
+vmWaterTube.rotation.x = Math.PI / 2; vmWaterTube.position.set(-0.078, -0.01, -0.18);
+viewmodel.add(vmWaterTube);
+// Air tank grip back
+const vmGrip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.14, 0.09), vmBodyMat);
+vmGrip.rotation.x = 0.25; vmGrip.position.set(0, -0.11, 0.08);
+viewmodel.add(vmGrip);
+// Muzzle flash ball
+const vmFlash = new THREE.Mesh(
+  new THREE.SphereGeometry(0.09, 8, 8),
+  new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 })
+);
+vmFlash.position.set(0, 0.025, -0.72);
+viewmodel.add(vmFlash);
+
+// ============================================================
+// GAME STATE
+// ============================================================
+const state = {
+  phase: 'title',       // 'title' | 'playing' | 'paused' | 'result'
+  selectedHeroIdx: 1,   // Little Red default
+  selectedArenaIdx: 3,  // Speedball default (super vivid preview!)
+  hero: HERO_DEFS[1],
+  arena: ARENAS[3],
+  color: 'red',
+  visorOn: false,
+  waveIdx: 0,
+  waveCooldown: 0,
+  score: 0,
+  rescued: 0,
+  combos: 0,
+  prismT: 0,
+  orbitAngle: 0.4,
+  kipitaTimer: 0,
+  standHealCd: 0,
+  // Player physics
+  px: -20, py: 0, pz: 0,
+  vy: 0, onGround: true,
+  yaw: -Math.PI / 2, pitch: 0,
+  hp: 110, maxHp: 110,
+  fireCd: 0, waterCd: 0, powerCd: 0, invuln: 0,
+  recoil: 0, bobT: 0, muzzleT: 0, hitMarkerT: 0, hurtFlashT: 0,
+  // Pointer lock / drag look
+  locked: false, dragging: false, lastMouseX: 0, lastMouseY: 0,
+  // Entities
+  allies: [], enemies: [], hosts: [], projectiles: [], particles: [], tornados: [],
+  floaters: [], decals: [], scanRing: null, snowPoints: null, planetMesh: null,
+  ambientLight: null, sunLight: null, standHalo: null
+};
+
+const keys = new Set();
+let mouseDown = false;
+
+const DOM = {
+  hud: document.getElementById('hud'),
+  title: document.getElementById('screen-title'),
+  pause: document.getElementById('screen-pause'),
+  result: document.getElementById('screen-result'),
+  crosshair: document.getElementById('crosshair'),
+  chDot: document.getElementById('ch-dot'),
+  hitMarker: document.getElementById('hit-marker'),
+  lockPrompt: document.getElementById('lock-prompt'),
+  visorFx: document.getElementById('visor-fx'),
+  damageFlash: document.getElementById('damage-flash'),
+  scanFlash: document.getElementById('scan-flash'),
+  floaters: document.getElementById('floaters-layer'),
+  heroGrid: document.getElementById('hero-select-grid'),
+  arenaGrid: document.getElementById('arena-grid'),
+  hopperBar: document.getElementById('hopper-bar'),
+  kipitaToast: document.getElementById('kipita-toast'),
+  kipitaSpeaker: document.getElementById('kipita-speaker'),
+  kipitaMsg: document.getElementById('kipita-msg')
+};
+
+function getColorHex(cId) {
+  if (cId === 'prism') return `hsl(${(state.prismT * 110) % 360}, 92%, 62%)`;
+  return COLORS[cId]?.hex || '#fff';
+}
+function getColorInt(cId) {
+  if (cId === 'prism') return new THREE.Color().setHSL(((state.prismT * 0.3) % 1), 0.92, 0.62).getHex();
+  return COLORS[cId]?.int ?? 0xffffff;
+}
+function setKipita(speaker, msg, dur = 5) {
+  DOM.kipitaSpeaker.textContent = speaker;
+  DOM.kipitaMsg.textContent = msg;
+  DOM.kipitaToast.classList.remove('faded');
+  state.kipitaTimer = dur;
+}
+function spawnFloater(worldPos, text, color = '#fff') {
+  const el = document.createElement('div');
+  el.className = 'floater'; el.textContent = text; el.style.color = color;
+  DOM.floaters.appendChild(el);
+  state.floaters.push({ el, pos: worldPos.clone(), life: 1.0, maxLife: 1.0 });
+}
+
+// ============================================================
+// BUILD 3D ARENA
+// ============================================================
+function clearGroup(g) {
+  while (g.children.length > 0) {
+    const child = g.children[0];
+    g.remove(child);
+  }
+}
+
+function buildArena(arena) {
+  clearGroup(arenaGroup);
+  clearGroup(entityGroup);
+  clearGroup(decalGroup);
+  state.allies = []; state.enemies = []; state.hosts = [];
+  state.projectiles = []; state.particles = []; state.tornados = [];
+  state.decals = []; state.snowPoints = null; state.planetMesh = null;
+  state.scanRing = null;
+  DOM.floaters.innerHTML = '';
+
+  scene.background = new THREE.Color(arena.sky);
+  scene.fog = new THREE.FogExp2(arena.fog, arena.fogD);
+
+  // Lights
+  const hemi = new THREE.HemisphereLight(arena.sunCol, 0x2a3b30, arena.ambient);
+  arenaGroup.add(hemi);
+  state.ambientLight = hemi;
+
+  const sun = new THREE.DirectionalLight(arena.sunCol, arena.sunInt);
+  sun.position.set(22, 34, 18);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.left = -38; sun.shadow.camera.right = 38;
+  sun.shadow.camera.top = 28; sun.shadow.camera.bottom = -28;
+  sun.shadow.camera.near = 5; sun.shadow.camera.far = 90;
+  arenaGroup.add(sun);
+  state.sunLight = sun;
+
+  // Ground Turf
+  const turfTex = makeTurfTexture(arena.turfA, arena.turfB, arena.theme === 'speedball');
+  const floorMat = new THREE.MeshStandardMaterial({
+    map: turfTex, roughness: arena.theme === 'frost' ? 0.35 : 0.88,
+    metalness: arena.theme === 'mothership' ? 0.25 : 0.02
+  });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(HALF_W * 2, HALF_D * 2), floorMat);
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
+  arenaGroup.add(floor);
+
+  // Outer perimeter fence / netting posts
+  const wallMat = new THREE.MeshStandardMaterial({
+    color: arena.theme === 'mothership' ? 0x1a3845 : 0x203028,
+    roughness: 0.7, transparent: true, opacity: 0.45
+  });
+  const borderWalls = [
+    { x:0, z:-HALF_D - 0.5, w:HALF_W * 2 + 1, d:1, h:4.2 },
+    { x:0, z: HALF_D + 0.5, w:HALF_W * 2 + 1, d:1, h:4.2 },
+    { x:-HALF_W - 0.5, z:0, w:1, d:HALF_D * 2 + 1, h:4.2 },
+    { x: HALF_W + 0.5, z:0, w:1, d:HALF_D * 2 + 1, h:4.2 }
+  ];
+  for (const w of borderWalls) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w.w, w.h, w.d), wallMat);
+    m.position.set(w.x, w.h / 2, w.z);
+    arenaGroup.add(m);
+  }
+  const postMat = new THREE.MeshStandardMaterial({ color: 0x3b4d44, metalness: 0.4, roughness: 0.6 });
+  for (let x = -HALF_W; x <= HALF_W; x += 16) {
+    for (const z of [-HALF_D - 0.3, HALF_D + 0.3]) {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 5.2, 8), postMat);
+      p.position.set(x, 2.6, z); arenaGroup.add(p);
+    }
+  }
+
+  // Tested Lemonade HQ Stand (Yellow/White striped awning booth!)
+  const sp = arena.standPos;
+  const standGrp = new THREE.Group();
+  standGrp.position.set(sp.x, 0, sp.z);
+  const booth = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.35, 5.2), new THREE.MeshStandardMaterial({ color: 0xfff3bf, roughness: 0.6 }));
+  booth.position.y = 0.675; booth.castShadow = true; booth.receiveShadow = true;
+  standGrp.add(booth);
+  for (const pz of [-2.3, 2.3]) {
+    for (const px of [-1.4, 1.4]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.2, 0.18), new THREE.MeshStandardMaterial({ color: 0xc28a00 }));
+      post.position.set(px, 1.6, pz); standGrp.add(post);
+    }
+  }
+  for (let i = 0; i < 6; i++) {
+    const stripe = new THREE.Mesh(
+      new THREE.BoxGeometry(3.8, 0.24, 0.92),
+      new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0xffd447 : 0xffffff, emissive: i % 2 === 0 ? 0x664d00 : 0x000000 })
+    );
+    stripe.position.set(0, 3.25, -2.3 + i * 0.92); stripe.castShadow = true;
+    standGrp.add(stripe);
+  }
+  const pitcher = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.32, 0.26, 0.72, 10),
+    new THREE.MeshStandardMaterial({ color: 0xffe066, emissive: 0xffd447, emissiveIntensity: 0.5 })
+  );
+  pitcher.position.set(0.6, 1.72, 0); standGrp.add(pitcher);
+  const sSign = makeLabelSprite('TESTED LEMONADE · HEAL', 'rgba(255,212,71,0.95)', '#18241d', 360, 64, 24);
+  sSign.position.set(0, 4.3, 0); sSign.scale.set(4.5, 0.8, 1);
+  standGrp.add(sSign);
+  const halo = new THREE.Mesh(
+    new THREE.RingGeometry(4.8, 5.25, 36),
+    new THREE.MeshBasicMaterial({ color: 0xffe066, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+  );
+  halo.rotation.x = -Math.PI / 2; halo.position.y = 0.05;
+  standGrp.add(halo);
+  state.standHalo = halo;
+  arenaGroup.add(standGrp);
+
+  // Build Bunkers
+  for (const b of arena.bunkers) {
+    const mesh = createBunkerMesh(b);
+    arenaGroup.add(mesh);
+  }
+
+  // Theme Props!
+  if (arena.theme === 'scenario' || arena.theme === 'frost') {
+    const treePositions = [[-36,-18],[-36,16],[-20,-28],[0,-28],[20,-28],[36,-16],[36,14],[-18,28],[12,28],[30,27]];
+    for (const [tx, tz] of treePositions) {
+      const tGrp = new THREE.Group(); tGrp.position.set(tx, 0, tz);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.65, 3.2, 7), new THREE.MeshStandardMaterial({ color: 0x5c3d24 }));
+      trunk.position.y = 1.6; tGrp.add(trunk);
+      const leafCol = arena.theme === 'frost' ? 0xd8eef7 : 0x285c34;
+      for (let k = 0; k < 3; k++) {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(3.2 - k * 0.7, 4.2 - k * 0.6, 8), new THREE.MeshStandardMaterial({ color: leafCol, roughness: 0.85 }));
+        cone.position.y = 4.2 + k * 2.1; cone.castShadow = true; tGrp.add(cone);
+      }
+      arenaGroup.add(tGrp);
+    }
+  }
+  if (arena.theme === 'frost') {
+    const iceMat = new THREE.MeshStandardMaterial({ color: 0xaee4ff, roughness: 0.08, metalness: 0.25, transparent: true, opacity: 0.55 });
+    for (const [ix, iz, r] of [[-5,-4,5.5],[8,6,6.2],[15,-8,4.2]]) {
+      const patch = new THREE.Mesh(new THREE.CircleGeometry(r, 20), iceMat);
+      patch.rotation.x = -Math.PI / 2; patch.position.set(ix, 0.03, iz); arenaGroup.add(patch);
+    }
+  }
+  if (arena.theme === 'night') {
+    for (const [lx, lz] of [[-26,-23],[26,-23],[-26,23],[26,23]]) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 13, 8), new THREE.MeshStandardMaterial({ color: 0x2e3b42 }));
+      pole.position.set(lx, 6.5, lz); arenaGroup.add(pole);
+      const bulb = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.7, 0.9), new THREE.MeshBasicMaterial({ color: 0x99d6ff }));
+      bulb.position.set(lx, 13, lz); bulb.lookAt(0, 0, 0); arenaGroup.add(bulb);
+      const pl = new THREE.PointLight(0x88ccff, 0.65, 34);
+      pl.position.set(lx, 12.2, lz); arenaGroup.add(pl);
+    }
+  }
+  if (arena.theme === 'mothership') {
+    // Giant Holographic Planet Splurf floating beyond the deck!
+    const planet = new THREE.Mesh(
+      new THREE.SphereGeometry(11, 24, 20),
+      new THREE.MeshStandardMaterial({ color: 0x3b8ea5, emissive: 0x1e6091, emissiveIntensity: 0.4, roughness: 0.35, wireframe: false })
+    );
+    planet.position.set(46, 15, 0);
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(14.5, 0.5, 10, 48),
+      new THREE.MeshBasicMaterial({ color: 0x7fdbff, transparent: true, opacity: 0.7 })
+    );
+    ring.rotation.x = 1.25;
+    planet.add(ring);
+    arenaGroup.add(planet);
+    state.planetMesh = planet;
+  }
+  if (arena.snow) {
+    const cnt = 500;
+    const pos = new Float32Array(cnt * 3);
+    for (let i = 0; i < cnt; i++) {
+      pos[i*3] = (Math.random() - 0.5) * 68;
+      pos[i*3+1] = Math.random() * 18;
+      pos[i*3+2] = (Math.random() - 0.5) * 48;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.25, transparent: true, opacity: 0.85 }));
+    arenaGroup.add(pts);
+    state.snowPoints = pts;
+  }
+}
+
+function createBunkerMesh(b) {
+  let mat;
+  let mesh;
+  if (b.kind === 'crate') {
+    mat = new THREE.MeshStandardMaterial({ map: makeCrateTexture(b.label), roughness: 0.82 });
+    mesh = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), mat);
+  } else if (b.kind === 'wood') {
+    mat = new THREE.MeshStandardMaterial({ color: 0x9c6e3b, roughness: 0.88 });
+    mesh = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), mat);
+  } else if (b.kind === 'ice') {
+    mat = new THREE.MeshStandardMaterial({ color: 0x98daf5, emissive: 0x164e63, emissiveIntensity: 0.18, roughness: 0.18, transparent: true, opacity: 0.86 });
+    mesh = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), mat);
+  } else if (b.kind === 'dorito') {
+    mat = new THREE.MeshStandardMaterial({ color: 0xffd447, roughness: 0.28, metalness: 0.08 });
+    mesh = new THREE.Mesh(new THREE.CylinderGeometry(b.w * 0.55, b.w * 0.62, b.h, 3), mat);
+    mesh.scale.set(1, 1, b.d / b.w);
+  } else if (b.kind === 'snake') {
+    mat = new THREE.MeshStandardMaterial({ color: 0xe8590c, roughness: 0.3, metalness: 0.08 });
+    mesh = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), mat);
+  } else if (b.kind === 'can') {
+    mat = new THREE.MeshStandardMaterial({ color: 0x228be6, roughness: 0.28, metalness: 0.1 });
+    mesh = new THREE.Mesh(new THREE.CylinderGeometry(Math.min(b.w, b.d) * 0.52, Math.min(b.w, b.d) * 0.55, b.h, 16), mat);
+    if (b.w > b.d) mesh.scale.set(b.w / b.d, 1, 1); else mesh.scale.set(1, 1, b.d / b.w);
+  } else if (b.kind === 'tank') {
+    mat = new THREE.MeshStandardMaterial({ color: 0x339af0, roughness: 0.3, metalness: 0.35 });
+    mesh = new THREE.Mesh(new THREE.CylinderGeometry(b.w * 0.5, b.w * 0.5, b.h, 18), mat);
+  } else if (b.kind === 'pillar') {
+    mat = new THREE.MeshStandardMaterial({ color: 0x355c6b, emissive: 0x164254, emissiveIntensity: 0.35, roughness: 0.35, metalness: 0.5 });
+    mesh = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), mat);
+  } else {
+    mat = new THREE.MeshStandardMaterial({ color: 0x525d66, roughness: 0.55, metalness: 0.45 });
+    mesh = new THREE.Mesh(new THREE.CylinderGeometry(b.w * 0.48, b.w * 0.48, b.h, 14), mat);
+  }
+  mesh.position.set(b.x, b.h / 2, b.z);
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  return mesh;
+}
+
+// ============================================================
+// 3D CHARACTERS: AI BROTHERS, SPLURFS & DIZZY HOSTS
+// ============================================================
+function createCharacterRig(jerseyHex, trimHex, radius = 0.72, isEnemy = false) {
+  const grp = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: jerseyHex, roughness: 0.45, metalness: 0.1 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: trimHex, emissive: trimHex, emissiveIntensity: 0.35 });
+
+  // Torso
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.65, radius * 0.78, radius * 1.9, 12), bodyMat);
+  torso.position.y = radius * 1.15; torso.castShadow = true;
+  grp.add(torso);
+  // Head
+  const head = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.66, 14, 12), bodyMat);
+  head.position.y = radius * 2.5; head.castShadow = true;
+  grp.add(head);
+  // Visor / Eyes
+  if (!isEnemy) {
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(radius * 0.9, radius * 0.36, radius * 0.38), trimMat);
+    visor.position.set(0, radius * 2.55, radius * 0.48);
+    grp.add(visor);
+    // Held marker
+    const gun = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.95), new THREE.MeshStandardMaterial({ color: 0x20262c }));
+    gun.position.set(radius * 0.75, radius * 1.55, radius * 0.62);
+    grp.add(gun);
+    const hop = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), trimMat);
+    hop.position.set(radius * 0.75, radius * 1.82, radius * 0.45);
+    grp.add(hop);
+  } else {
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+    const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    for (const s of [-1, 1]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.14, 8, 8), eyeMat);
+      eye.position.set(s * radius * 0.24, radius * 2.58, radius * 0.56);
+      grp.add(eye);
+      const gl = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.055, 6, 6), glintMat);
+      gl.position.set(s * radius * 0.24 + 0.04, radius * 2.63, radius * 0.67);
+      grp.add(gl);
+    }
+  }
+  return { grp, torso, head, bodyMat, trimMat };
+}
+
+function spawnAllies() {
+  state.allies = [];
+  let slot = 0;
+  for (const hDef of HERO_DEFS) {
+    if (hDef.id === state.hero.id) continue;
+    const rig = createCharacterRig(hDef.jersey, hDef.trim, 0.7, false);
+    const startZ = slot === 0 ? -5.5 : 5.5; slot++;
+    rig.grp.position.set(-19, 0, startZ);
+    const lbl = makeLabelSprite(`AI · ${hDef.name}`, 'rgba(12,22,18,0.82)', hDef.trimHex, 240, 56, 26);
+    lbl.position.set(0, 3.05, 0);
+    rig.grp.add(lbl);
+    entityGroup.add(rig.grp);
+    state.allies.push({
+      def: hDef, rig, x: -19, z: startZ, fireCd: 0.8, waterCd: 0.5, bobT: Math.random() * 6
+    });
+  }
+}
+
+function spawnEnemy3D(spec) {
+  const rank = spec.r || 'grunt';
+  let layers = spec.layers ? [...spec.layers] : [spec.c];
+  let hp = 1, rad = 0.75, speed = 4.2, fireRate = 2.6;
+  if (rank === 'enforcer') { hp = 3; rad = 0.96; speed = 3.7; fireRate = 2.1; }
+  if (rank === 'general')  { hp = 3; rad = 1.24; speed = 3.2; fireRate = 1.7; }
+  if (rank === 'king')     { hp = 3; rad = 1.75; speed = 2.9; fireRate = 1.25; }
+
+  const activeCol = layers[0];
+  const disguised = !!spec.d;
+  const stealth = !!spec.s;
+  const colHex = disguised ? 0x8b9591 : getColorInt(activeCol);
+  const rig = createCharacterRig(colHex, disguised ? 0x444c49 : (activeCol === 'black' ? 0x7fdbff : colHex), rad, true);
+  rig.bodyMat.transparent = true;
+  rig.trimMat.transparent = true;
+
+  // Armor layer ring for Generals/Bosses
+  let layerRing = null;
+  if (layers.length > 1) {
+    layerRing = new THREE.Mesh(
+      new THREE.TorusGeometry(rad * 1.15, 0.12, 8, 24),
+      new THREE.MeshBasicMaterial({ color: getColorInt(layers[1]) })
+    );
+    layerRing.rotation.x = Math.PI / 2; layerRing.position.y = rad * 1.4;
+    rig.grp.add(layerRing);
+  }
+  // Golden crown for General & King Splurf Do-Do!
+  if (rank === 'king' || rank === 'general') {
+    const crown = new THREE.Mesh(
+      new THREE.CylinderGeometry(rad * 0.58, rad * 0.44, rad * 0.45, 6),
+      new THREE.MeshStandardMaterial({ color: 0xffd447, emissive: 0x8a6500, emissiveIntensity: 0.4, metalness: 0.7, roughness: 0.25 })
+    );
+    crown.position.y = rad * 3.22;
+    rig.grp.add(crown);
+  }
+  // Floating label
+  const lbl = makeLabelSprite(
+    disguised ? '?' : COLORS[activeCol].name.toUpperCase(),
+    'rgba(0,0,0,0.8)',
+    disguised ? '#ffffff' : COLORS[activeCol].glow,
+    240, 56, 28
+  );
+  lbl.position.set(0, rad * 3.6 + 0.65, 0);
+  rig.grp.add(lbl);
+
+  // Pick clear spawn spot on far side
+  let sx = 18 + Math.random() * 10, sz = (Math.random() - 0.5) * 32;
+  for (let tries = 0; tries < 20; tries++) {
+    const tx = 10 + Math.random() * 18;
+    const tz = (Math.random() - 0.5) * 34;
+    if (!state.arena.bunkers.some(b => Math.abs(tx - b.x) < b.w / 2 + rad + 0.8 && Math.abs(tz - b.z) < b.d / 2 + rad + 0.8)) {
+      sx = tx; sz = tz; break;
+    }
+  }
+  rig.grp.position.set(sx, 0, sz);
+  entityGroup.add(rig.grp);
+
+  state.enemies.push({
+    rank, name: spec.name || `${COLORS[activeCol].type} ${rank}`,
+    layers, layerIdx: 0, hp, maxHp: hp, rad, speed,
+    x: sx, z: sz, disguised, stealth, revealT: disguised ? 0 : 99,
+    fireCd: 1.2 + Math.random() * fireRate, fireRate,
+    lastPrimary: null, hurtT: 0, chillT: 0, shiftT: 5.5,
+    talkT: 3 + Math.random() * 5, talkSprite: null, talkShow: 0,
+    bobT: Math.random() * 6, strafeDir: Math.random() < 0.5 ? 1 : -1, strafeT: 1.8,
+    rig, lbl, layerRing
+  });
+}
+
+function getEnemyColor(e) { return e.layers[e.layerIdx] || 'red'; }
+
+function refreshEnemyVisuals(e) {
+  const col = getEnemyColor(e);
+  if (e.disguised) {
+    e.rig.bodyMat.color.setHex(0x8b9591);
+    e.rig.bodyMat.emissive.setHex(0x000000);
+    updateLabelSprite(e.lbl, '?', 'rgba(0,0,0,0.75)', '#ffffff');
+  } else {
+    const ci = getColorInt(col);
+    e.rig.bodyMat.color.setHex(ci);
+    e.rig.bodyMat.emissive.setHex(col === 'black' ? 0x164a5e : ci);
+    e.rig.bodyMat.emissiveIntensity = state.visorOn ? 0.55 : 0.22;
+    updateLabelSprite(e.lbl, COLORS[col].name.toUpperCase(), 'rgba(0,0,0,0.82)', COLORS[col].glow);
+  }
+  if (e.layerRing) {
+    const nextCol = e.layers[e.layerIdx + 1];
+    e.layerRing.visible = !!nextCol && !e.disguised;
+    if (nextCol) e.layerRing.material.color.setHex(getColorInt(nextCol));
+  }
+}
+
+function spawnWave() {
+  const wave = state.arena.waves[state.waveIdx];
+  if (!wave) return;
+  for (const spec of wave) {
+    if (spec.r === 'general' || spec.r === 'king') spawnEnemy3D(spec);
+    else for (let i = 0; i < (spec.n || 1); i++) spawnEnemy3D(spec);
+  }
+  if (state.waveIdx > 0) {
+    SFX.scan();
+    setKipita('Kipita AI', `Wave ${state.waveIdx + 1}/${state.arena.waves.length} incoming! Watch the visor glow!`, 4.5);
+  }
+}
+
+function spawnDizzyHost(x, z) {
+  const grp = new THREE.Group();
+  grp.position.set(x, 0, z);
+  const body = new THREE.Mesh(
+    new THREE.SphereGeometry(0.55, 12, 10),
+    new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.7 })
+  );
+  body.position.y = 0.55; grp.add(body);
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.95, 1.25, 24),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
+  );
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08; grp.add(ring);
+  const lbl = makeLabelSprite('💧 NEED H₂O [E]', 'rgba(10,36,52,0.9)', '#7ee2ff', 280, 58, 25);
+  lbl.position.set(0, 1.85, 0); grp.add(lbl);
+  entityGroup.add(grp);
+  state.hosts.push({ x, z, grp, ring, timer: 24 });
+  if (state.hosts.length === 1) setKipita('Hydration Rescue!', 'Host is weak! Press [E] or Right-Click to toss a Water Pod!', 4.5);
+}
+
+// ============================================================
+// COLLISION HELPERS
+// ============================================================
+function resolveCircleBunkers(x, z, r, y = 0) {
+  let nx = THREE.MathUtils.clamp(x, -HALF_W + r, HALF_W - r);
+  let nz = THREE.MathUtils.clamp(z, -HALF_D + r, HALF_D - r);
+  let floorY = 0;
+  for (const b of state.arena.bunkers) {
+    const hw = b.w / 2, hd = b.d / 2;
+    const cx = THREE.MathUtils.clamp(nx, b.x - hw, b.x + hw);
+    const cz = THREE.MathUtils.clamp(nz, b.z - hd, b.z + hd);
+    const dx = nx - cx, dz = nz - cz;
+    const d = Math.hypot(dx, dz);
+    if (d < r) {
+      // Standing ON TOP of bunker (Little Red Super Jump!)
+      if (y >= b.h - 0.35) {
+        floorY = Math.max(floorY, b.h);
+      } else if (d > 0.0001) {
+        nx = cx + (dx / d) * r;
+        nz = cz + (dz / d) * r;
+      } else {
+        nx += (nx >= b.x ? 1 : -1) * r;
+      }
+    }
+  }
+  return { x: nx, z: nz, floorY };
+}
+
+function pointHitsBunker(p) {
+  for (const b of state.arena.bunkers) {
+    const hw = b.w / 2, hd = b.d / 2;
+    if (p.x >= b.x - hw && p.x <= b.x + hw && p.z >= b.z - hd && p.z <= b.z + hd && p.y >= 0 && p.y <= b.h) {
+      // Determine nearest face normal for crisp 3D paint decal!
+      const dx1 = Math.abs(p.x - (b.x - hw)), dx2 = Math.abs((b.x + hw) - p.x);
+      const dz1 = Math.abs(p.z - (b.z - hd)), dz2 = Math.abs((b.z + hd) - p.z);
+      const dyTop = Math.abs(b.h - p.y);
+      const m = Math.min(dx1, dx2, dz1, dz2, dyTop);
+      let n = new THREE.Vector3(0, 1, 0);
+      if (m === dx1) n.set(-1, 0, 0);
+      else if (m === dx2) n.set(1, 0, 0);
+      else if (m === dz1) n.set(0, 0, -1);
+      else if (m === dz2) n.set(0, 0, 1);
+      return { hit: true, normal: n };
+    }
+  }
+  return { hit: false };
+}
+
+function stampDecal(pos, normal, colorId, scale = 1) {
+  const mat = new THREE.MeshBasicMaterial({
+    color: getColorInt(colorId), transparent: true, opacity: colorId === 'water' ? 0.45 : 0.85,
+    depthWrite: false
+  });
+  const d = new THREE.Mesh(GEO_DECAL, mat);
+  d.scale.setScalar(scale * (0.75 + Math.random() * 0.45));
+  d.position.copy(pos).addScaledVector(normal, 0.045);
+  d.lookAt(d.position.clone().add(normal));
+  decalGroup.add(d);
+  state.decals.push(d);
+  if (state.decals.length > 200) {
+    const old = state.decals.shift();
+    decalGroup.remove(old);
+  }
+}
+
+function burstParticles(pos, colorId, count = 10, speed = 8) {
+  const col = getColorInt(colorId);
+  const mat = new THREE.MeshBasicMaterial({ color: col });
+  for (let i = 0; i < count; i++) {
+    const m = new THREE.Mesh(GEO_PARTICLE, mat);
+    m.position.copy(pos);
+    const v = new THREE.Vector3((Math.random()-0.5)*2, Math.random()*1.4, (Math.random()-0.5)*2).normalize().multiplyScalar(speed * (0.4 + Math.random()*0.7));
+    entityGroup.add(m);
+    state.particles.push({ mesh: m, v, life: 0.3 + Math.random()*0.25 });
+  }
+}
+
+// ============================================================
+// COMBAT: SHOOTING, WATER PODS, POWERS, VISOR SCAN
+// ============================================================
+function fireBall(origin, dir, colorId, owner, opts = {}) {
+  const speed = opts.speed || (owner === 'hero' ? (colorId === 'water' ? 32 : 44) : 20);
+  const mat = new THREE.MeshStandardMaterial({
+    color: getColorInt(colorId), emissive: getColorInt(colorId), emissiveIntensity: 0.45, roughness: 0.25
+  });
+  const m = new THREE.Mesh(GEO_BALL, mat);
+  if (opts.scale) m.scale.setScalar(opts.scale);
+  m.position.copy(origin);
+  entityGroup.add(m);
+  state.projectiles.push({
+    mesh: m,
+    vel: dir.clone().normalize().multiplyScalar(speed),
+    color: colorId, owner, life: opts.life || 2.0,
+    gravity: opts.homing ? 0 : (colorId === 'water' ? 9.5 : 4.2),
+    homing: !!opts.homing
+  });
+  if (owner === 'hero' && !opts.silent) SFX.shoot();
+}
+
+function playerFire() {
+  if (state.fireCd > 0) return;
+  state.fireCd = 0.16;
+  state.recoil = 1.0;
+  state.muzzleT = 0.06;
+  const dir = new THREE.Vector3();
+  camera.getWorldDirection(dir);
+  const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0,1,0)).normalize();
+  const origin = camera.position.clone().addScaledVector(dir, 0.9).addScaledVector(right, 0.25);
+  origin.y -= 0.16;
+  fireBall(origin, dir, state.color, 'hero');
+}
+
+function playerWaterPod() {
+  if (state.waterCd > 0) return;
+  state.waterCd = 0.42;
+  const dir = new THREE.Vector3();
+  camera.getWorldDirection(dir);
+  dir.y += 0.16; dir.normalize();
+  // Soft aim assist toward nearest dizzy host in front
+  let best = null, bestDot = 0.72;
+  for (const h of state.hosts) {
+    const toH = new THREE.Vector3(h.x - camera.position.x, 0.7 - camera.position.y, h.z - camera.position.z).normalize();
+    const d = dir.dot(toH);
+    if (d > bestDot) { bestDot = d; best = toH; }
+  }
+  const shotDir = best || dir;
+  const origin = camera.position.clone().addScaledVector(shotDir, 0.9);
+  fireBall(origin, shotDir, 'water', 'hero', { scale: 1.5, speed: 30, silent: true });
+  SFX.water();
+}
+
+function toggleVisorAndScan() {
+  state.visorOn = !state.visorOn;
+  updateVisorFX();
+  SFX.scan();
+  DOM.scanFlash.style.opacity = '0.85';
+  setTimeout(() => DOM.scanFlash.style.opacity = '0', 220);
+
+  // Expanding 3D radar ring
+  if (state.scanRing) arenaGroup.remove(state.scanRing);
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.8, 1.35, 36),
+    new THREE.MeshBasicMaterial({ color: 0x7ee2ff, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(state.px, 0.14, state.pz);
+  arenaGroup.add(ring);
+  state.scanRing = { mesh: ring, r: 1, maxR: 48 };
+
+  let revealed = 0;
+  for (const e of state.enemies) {
+    if (e.disguised || e.stealth) {
+      e.disguised = false; e.revealT = 9;
+      refreshEnemyVisuals(e); revealed++;
+    }
+  }
+  if (revealed > 0) setKipita('Kipita Scan', `Revealed ${revealed} hidden Splurf${revealed>1?'s':''}! Match their color!`, 4.2);
+  else setKipita('Visor Mode', `${state.hero.visorName} ${state.visorOn ? 'ACTIVE' : 'OFF'} — check glowing shields!`, 2.8);
+}
+
+function updateVisorFX() {
+  DOM.visorFx.className = state.visorOn ? state.hero.visorClass : '';
+  document.getElementById('hh-visor-state').textContent = state.visorOn ? `${state.hero.visorName} ON` : 'VISOR OFF';
+  if (state.arena && state.arena.dark && state.ambientLight) {
+    state.ambientLight.intensity = state.visorOn && state.hero.id === 'et' ? 0.95 : state.arena.ambient;
+    state.sunLight.intensity = state.visorOn && state.hero.id === 'et' ? 0.9 : state.arena.sunInt;
+  }
+  for (const e of state.enemies) refreshEnemyVisuals(e);
+}
+
+function activatePower() {
+  if (state.powerCd > 0) return;
+  state.powerCd = state.hero.powerCd;
+  SFX.power();
+  const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
+
+  if (state.hero.id === 'et') {
+    // E.T.: Black Tornado vortex ahead + shadow dash!
+    const tx = THREE.MathUtils.clamp(state.px + dir.x * 9, -HALF_W + 3, HALF_W - 3);
+    const tz = THREE.MathUtils.clamp(state.pz + dir.z * 9, -HALF_D + 3, HALF_D - 3);
+    const grp = new THREE.Group(); grp.position.set(tx, 0, tz);
+    for (let i = 0; i < 4; i++) {
+      const tor = new THREE.Mesh(
+        new THREE.TorusGeometry(1.5 + i * 0.75, 0.16, 8, 22),
+        new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x1e252c : 0x7fdbff, transparent: true, opacity: 0.78 })
+      );
+      tor.rotation.x = Math.PI / 2; tor.position.y = 0.8 + i * 0.95; grp.add(tor);
+    }
+    entityGroup.add(grp);
+    state.tornados.push({ grp, x: tx, z: tz, r: 5.8, life: 3.4, tick: 0 });
+    state.invuln = 0.8;
+    setKipita('E.T. Power', 'Black Tornado pulling Splurfs in & popping Shade layers!', 3.2);
+  } else if (state.hero.id === 'red') {
+    // Little Red: 3 Heat-Seeking Red Fireballs!
+    const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0,1,0)).normalize();
+    for (let i = -1; i <= 1; i++) {
+      const d2 = dir.clone().addScaledVector(right, i * 0.25).add(new THREE.Vector3(0, 0.08, 0)).normalize();
+      fireBall(camera.position.clone().addScaledVector(d2, 1.0), d2, 'red', 'hero', { scale: 1.5, speed: 30, homing: true, silent: true });
+    }
+    state.vy = Math.max(state.vy, 9);
+    state.invuln = 0.7;
+    setKipita('Little Red Power', '3 Heat-Seeking Fireballs curving onto Red Splurfs!', 3.2);
+  } else {
+    // Turbo: 5-Pod Hydro Splash + Freeze Cone!
+    const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0,1,0)).normalize();
+    for (let i = -2; i <= 2; i++) {
+      const d2 = dir.clone().addScaledVector(right, i * 0.16).add(new THREE.Vector3(0, 0.08, 0)).normalize();
+      fireBall(camera.position.clone().addScaledVector(d2, 0.9), d2, i === 0 ? 'blue' : 'water', 'hero', { scale: 1.65, speed: 32, silent: true });
+    }
+    setKipita('Turbo Power', 'Hydro Splash hydrates dizzy hosts & chills nearby Splurfs!', 3.2);
+  }
+}
+
+function hitEnemy(e, colorId, hitPos) {
+  const target = getEnemyColor(e);
+  e.disguised = false; e.revealT = Math.max(e.revealT, 5);
+  refreshEnemyVisuals(e);
+
+  if (colorId === 'water') {
+    e.chillT = 3.5;
+    burstParticles(hitPos, 'water', 8, 6);
+    spawnFloater(hitPos, 'CHILLED!', '#7ee2ff');
+    return;
+  }
+
+  DOM.hitMarker.style.opacity = '1';
+  state.hitMarkerT = 0.12;
+
+  if (colorId === 'prism' || colorId === target) {
+    applyEnemyDamage(e, colorId, hitPos, colorId === 'prism' ? 1.8 : 1, colorId === 'prism' ? 'PRISM HIT!' : null);
+    return;
+  }
+
+  // Color-Mix Combo check!
+  const rec = MIX_RECIPES[target];
+  if (rec && rec.includes(colorId)) {
+    if (e.lastPrimary && e.lastPrimary.t > 0 && e.lastPrimary.color !== colorId && rec.includes(e.lastPrimary.color)) {
+      e.lastPrimary = null;
+      state.combos++; state.score += 150;
+      SFX.combo();
+      burstParticles(hitPos, target, 20, 12);
+      applyEnemyDamage(e, target, hitPos, 3, `MIX! ${COLORS[target].name.toUpperCase()}! +150`);
+      setKipita('Color-Mix Combo!', `Teamwork! Two primary colors fused into ${COLORS[target].name.toUpperCase()}!`, 3.5);
+      return;
+    } else {
+      const need = rec.find(c => c !== colorId);
+      e.lastPrimary = { color: colorId, t: 3.5 };
+      SFX.hit();
+      spawnFloater(hitPos, `ADD ${COLORS[need].name.toUpperCase()}!`, COLORS[need].glow);
+      return;
+    }
+  }
+
+  // Wrong color!
+  SFX.wrong();
+  spawnFloater(hitPos, `USE ${COLORS[target].name.toUpperCase()}!`, COLORS[target].glow);
+}
+
+function applyEnemyDamage(e, hitCol, pos, dmg, label) {
+  e.hp -= dmg; e.hurtT = 0.16;
+  burstParticles(pos, hitCol, 10, 8);
+  if (e.hp <= 0) {
+    e.layerIdx++;
+    if (e.layerIdx < e.layers.length) {
+      e.hp = e.maxHp; e.lastPrimary = null;
+      SFX.pop(); state.score += 120;
+      refreshEnemyVisuals(e);
+      const nc = getEnemyColor(e);
+      spawnFloater(pos, label || `NEXT: ${COLORS[nc].name.toUpperCase()}!`, COLORS[nc].glow);
+      setKipita('Layer Peeled!', `Next shield color: ${COLORS[nc].name.toUpperCase()}!`, 3.2);
+    } else {
+      SFX.pop();
+      state.score += e.rank === 'king' ? 1000 : e.rank === 'general' ? 350 : e.rank === 'enforcer' ? 150 : 75;
+      spawnFloater(pos, label || 'SPLURFED OFF!', '#ffe066');
+      burstParticles(pos, hitCol, e.rank === 'king' ? 30 : 16, 12);
+      entityGroup.remove(e.rig.grp);
+      if (e.talkSprite) entityGroup.remove(e.talkSprite);
+      state.enemies.splice(state.enemies.indexOf(e), 1);
+      if (e.rank !== 'king') spawnDizzyHost(e.x, e.z);
+      else state.rescued++;
+    }
+  } else {
+    SFX.hit(); state.score += 20;
+    if (label) spawnFloater(pos, label, '#ffe066');
+  }
+}
+
+function hydrateHost(h) {
+  const idx = state.hosts.indexOf(h);
+  if (idx < 0) return;
+  const p = new THREE.Vector3(h.x, 1.2, h.z);
+  burstParticles(p, 'water', 18, 9);
+  spawnFloater(p, 'HYDRATED! 💧 +100', '#7ee2ff');
+  SFX.rescue();
+  state.score += 100; state.rescued++;
+  state.hp = Math.min(state.maxHp, state.hp + 10);
+  entityGroup.remove(h.grp);
+  state.hosts.splice(idx, 1);
+}
+
+// ============================================================
+// INPUT HANDLERS
+// ============================================================
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+window.addEventListener('keydown', e => {
+  keys.add(e.code);
+  if (state.phase === 'playing') {
+    const dm = { Digit1:'red', Digit2:'blue', Digit3:'black', Digit4:'yellow', Digit5:'purple', Digit6:'green', Digit7:'prism' };
+    if (dm[e.code]) selectColor(dm[e.code]);
+    if (e.code === 'KeyE') playerWaterPod();
+    if (e.code === 'KeyQ' || e.code === 'KeyF') activatePower();
+    if (e.code === 'KeyV') toggleVisorAndScan();
+    if (e.code === 'Space' && state.onGround) {
+      state.vy = state.hero.jumpVel;
+      state.onGround = false;
+    }
+    if (e.code === 'KeyP') pauseGame();
+  } else if (state.phase === 'paused' && (e.code === 'KeyP' || e.code === 'Escape')) {
+    resumeGame();
+  }
+});
+window.addEventListener('keyup', e => keys.delete(e.code));
+
+canvas.addEventListener('mousedown', e => {
+  SFX.unlock();
+  if (state.phase !== 'playing') return;
+  if (e.button === 2) { playerWaterPod(); return; }
+  if (!state.locked) {
+    canvas.requestPointerLock?.();
+    state.dragging = true; state.lastMouseX = e.clientX; state.lastMouseY = e.clientY;
+  }
+  mouseDown = true;
+});
+window.addEventListener('mouseup', () => { mouseDown = false; state.dragging = false; });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+window.addEventListener('mousemove', e => {
+  if (state.phase !== 'playing') return;
+  if (state.locked) {
+    state.yaw -= e.movementX * 0.0024;
+    state.pitch = THREE.MathUtils.clamp(state.pitch - e.movementY * 0.0022, -1.1, 1.0);
+  } else if (state.dragging) {
+    const dx = e.clientX - state.lastMouseX, dy = e.clientY - state.lastMouseY;
+    state.lastMouseX = e.clientX; state.lastMouseY = e.clientY;
+    state.yaw -= dx * 0.004;
+    state.pitch = THREE.MathUtils.clamp(state.pitch - dy * 0.0035, -1.1, 1.0);
+  }
+});
+
+window.addEventListener('wheel', e => {
+  if (state.phase !== 'playing') return;
+  const idx = POD_ORDER.indexOf(state.color);
+  selectColor(POD_ORDER[(idx + (e.deltaY > 0 ? 1 : POD_ORDER.length - 1)) % POD_ORDER.length]);
+}, { passive: true });
+
+document.addEventListener('pointerlockchange', () => {
+  state.locked = document.pointerLockElement === canvas;
+  DOM.lockPrompt.classList.toggle('show', state.phase === 'playing' && !state.locked);
+});
+
+function selectColor(c) {
+  state.color = c;
+  const hex = getColorInt(c);
+  vmHopperMat.color.setHex(hex);
+  vmHopperMat.emissive.setHex(c === 'black' ? 0x164a5e : hex);
+  vmTrimMat.color.setHex(c === 'black' ? 0x7fdbff : hex);
+  vmTrimMat.emissive.setHex(c === 'black' ? 0x7fdbff : hex);
+  DOM.chDot.style.background = getColorHex(c);
+  renderHopperBar();
+}
+
+// ============================================================
+// GAME LIFECYCLE
+// ============================================================
+function startMatch() {
+  SFX.unlock();
+  state.hero = HERO_DEFS[state.selectedHeroIdx];
+  state.arena = ARENAS[state.selectedArenaIdx];
+  state.phase = 'playing';
+  state.waveIdx = 0; state.waveCooldown = 0;
+  state.score = 0; state.rescued = 0; state.combos = 0;
+  state.visorOn = state.arena.dark && state.hero.id === 'et';
+  state.px = -21; state.pz = 0; state.py = 0; state.vy = 0; state.onGround = true;
+  state.yaw = -Math.PI / 2; state.pitch = 0;
+  state.hp = state.hero.hp; state.maxHp = state.hero.hp;
+  state.fireCd = 0; state.waterCd = 0; state.powerCd = 0; state.invuln = 0;
+
+  camera.fov = state.hero.fov;
+  camera.updateProjectionMatrix();
+
+  buildArena(state.arena);
+  spawnAllies();
+  spawnWave();
+  selectColor(state.hero.color);
+  updateVisorFX();
+
+  document.getElementById('hh-name').textContent = state.hero.name;
+  document.getElementById('hh-hp').style.background = state.hero.trimHex;
+  document.getElementById('hud-arena-tag').textContent = state.arena.title.toUpperCase();
+
+  DOM.title.classList.add('hidden');
+  DOM.pause.classList.add('hidden');
+  DOM.result.classList.add('hidden');
+  DOM.hud.classList.remove('hidden');
+  DOM.crosshair.classList.remove('hidden');
+  DOM.lockPrompt.classList.toggle('show', !state.locked);
+
+  setKipita('Kipita AI', `${state.hero.name} deployed at ${state.arena.title}! Click to lock mouse, [V] for Visor Scan!`, 5.5);
+  canvas.requestPointerLock?.();
+}
+
+function pauseGame() {
+  if (state.phase !== 'playing') return;
+  state.phase = 'paused'; mouseDown = false;
+  document.exitPointerLock?.();
+  DOM.lockPrompt.classList.remove('show');
+  DOM.crosshair.classList.add('hidden');
+  DOM.pause.classList.remove('hidden');
+}
+
+function resumeGame() {
+  if (state.phase !== 'paused') return;
+  state.phase = 'playing';
+  DOM.pause.classList.add('hidden');
+  DOM.crosshair.classList.remove('hidden');
+  DOM.lockPrompt.classList.toggle('show', !state.locked);
+  canvas.requestPointerLock?.();
+}
+
+function goToMenu() {
+  state.phase = 'title'; mouseDown = false;
+  document.exitPointerLock?.();
+  DOM.hud.classList.add('hidden');
+  DOM.pause.classList.add('hidden');
+  DOM.result.classList.add('hidden');
+  DOM.crosshair.classList.add('hidden');
+  DOM.lockPrompt.classList.remove('show');
+  DOM.visorFx.className = '';
+  DOM.title.classList.remove('hidden');
+  buildArena(ARENAS[state.selectedArenaIdx]);
+  // Drop a few Splurfs for lively rotating background preview
+  spawnEnemy3D({ c:'red', r:'grunt' });
+  spawnEnemy3D({ c:'blue', r:'grunt' });
+  spawnEnemy3D({ c:'yellow', r:'grunt' });
+  spawnEnemy3D({ c:'purple', r:'general', name:'Preview Boss', layers:['purple','red'] });
+}
+
+function finishMatch(won) {
+  state.phase = 'result'; mouseDown = false;
+  document.exitPointerLock?.();
+  DOM.crosshair.classList.add('hidden');
+  DOM.lockPrompt.classList.remove('show');
+  DOM.hud.classList.add('hidden');
+  DOM.result.classList.remove('hidden');
+  won ? SFX.victory() : SFX.fail();
+  document.getElementById('res-kicker').textContent = won ? `${state.arena.ep} CLEARED!` : 'SQUAD DOWN!';
+  document.getElementById('res-title').textContent = won ? `${state.arena.title} Saved!` : 'Regroup at Tested Lemonade';
+  document.getElementById('res-text').textContent = won
+    ? `Awesome FPS run as ${state.hero.name}! Try another brother or jump into a different Season 1 3D arena!`
+    : 'Duck behind bunkers for cover, dip into the yellow Tested Lemonade stand to heal, and watch your color matches!';
+  document.getElementById('res-stats').innerHTML = `
+    <div class="stat-card"><div class="v">${state.score.toLocaleString()}</div><div class="k">Score</div></div>
+    <div class="stat-card"><div class="v">${state.rescued}</div><div class="k">Hosts Rescued</div></div>
+    <div class="stat-card"><div class="v">${state.combos}</div><div class="k">Color-Mix Combos</div></div>
+  `;
+}
+
+// ============================================================
+// MAIN SIMULATION LOOP
+// ============================================================
+let lastTs = performance.now();
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  state.prismT += dt;
+
+  // Ambient animations
+  if (state.standHalo) state.standHalo.scale.setScalar(1 + Math.sin(state.prismT * 3.5) * 0.06);
+  if (state.planetMesh) state.planetMesh.rotation.y += dt * 0.22;
+  if (state.snowPoints) {
+    const arr = state.snowPoints.geometry.attributes.position.array;
+    for (let i = 1; i < arr.length; i += 3) {
+      arr[i] -= dt * 2.8;
+      if (arr[i] < 0) arr[i] = 18;
+    }
+    state.snowPoints.geometry.attributes.position.needsUpdate = true;
+  }
+
+  if (state.phase === 'title') {
+    viewmodel.visible = false;
+    state.orbitAngle += dt * 0.18;
+    camera.position.set(Math.cos(state.orbitAngle) * 34, 15.5, Math.sin(state.orbitAngle) * 28);
+    camera.lookAt(0, 1.5, 0);
+  } else if (state.phase === 'playing') {
+    viewmodel.visible = true;
+    updatePlaying(dt);
+  }
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+
+function updatePlaying(dt) {
+  if (state.fireCd > 0) state.fireCd -= dt;
+  if (state.waterCd > 0) state.waterCd -= dt;
+  if (state.powerCd > 0) state.powerCd -= dt;
+  if (state.invuln > 0) state.invuln -= dt;
+  if (state.standHealCd > 0) state.standHealCd -= dt;
+  if (state.muzzleT > 0) { state.muzzleT -= dt; vmFlash.material.opacity = 0.9; } else vmFlash.material.opacity = 0;
+  if (state.hitMarkerT > 0) { state.hitMarkerT -= dt; if (state.hitMarkerT <= 0) DOM.hitMarker.style.opacity = '0'; }
+  if (state.hurtFlashT > 0) { state.hurtFlashT -= dt; DOM.damageFlash.style.opacity = state.hurtFlashT * 2.2; } else DOM.damageFlash.style.opacity = '0';
+  if (state.kipitaTimer > 0) { state.kipitaTimer -= dt; if (state.kipitaTimer <= 0) DOM.kipitaToast.classList.add('faded'); }
+  if (state.color === 'prism') {
+    vmHopperMat.color.setHex(getColorInt('prism'));
+    vmHopperMat.emissive.setHex(getColorInt('prism'));
+    DOM.chDot.style.background = getColorHex('prism');
+  }
+
+  // Movement
+  let fwd = 0, str = 0;
+  if (keys.has('KeyW') || keys.has('ArrowUp')) fwd += 1;
+  if (keys.has('KeyS') || keys.has('ArrowDown')) fwd -= 1;
+  if (keys.has('KeyD')) str += 1;
+  if (keys.has('KeyA')) str -= 1;
+  if (!state.locked && keys.has('ArrowLeft')) state.yaw += 2.2 * dt;
+  if (!state.locked && keys.has('ArrowRight')) state.yaw -= 2.2 * dt;
+
+  const spMult = keys.has('ShiftLeft') ? 1.24 : 1.0;
+  const sinY = Math.sin(state.yaw), cosY = Math.cos(state.yaw);
+  let vx = (-sinY * fwd + cosY * str);
+  let vz = (-cosY * fwd - sinY * str);
+  const ml = Math.hypot(vx, vz);
+  if (ml > 0) { vx = (vx / ml) * state.hero.speed * spMult; vz = (vz / ml) * state.hero.speed * spMult; state.bobT += dt * 11; }
+
+  state.vy -= 26 * dt;
+  state.py += state.vy * dt;
+  const colRes = resolveCircleBunkers(state.px + vx * dt, state.pz + vz * dt, 0.72, state.py);
+  state.px = colRes.x; state.pz = colRes.z;
+  if (state.py <= colRes.floorY) {
+    state.py = colRes.floorY; state.vy = 0; state.onGround = true;
+  } else state.onGround = false;
+
+  camera.position.set(state.px, state.py + EYE_H + Math.sin(state.bobT) * (ml > 0 && state.onGround ? 0.055 : 0), state.pz);
+  const euler = new THREE.Euler(state.pitch, state.yaw, 0, 'YXZ');
+  camera.quaternion.setFromEuler(euler);
+
+  // Viewmodel sway & recoil
+  state.recoil = Math.max(0, state.recoil - dt * 8);
+  viewmodel.position.set(0.36 + Math.cos(state.bobT * 0.5) * 0.012, -0.30 + Math.abs(Math.sin(state.bobT * 0.5)) * 0.014, -0.58 + state.recoil * 0.085);
+  viewmodel.rotation.x = state.recoil * 0.09;
+
+  if (mouseDown) playerFire();
+
+  // Tested Lemonade stand healing!
+  const standD = Math.hypot(state.px - state.arena.standPos.x, state.pz - state.arena.standPos.z);
+  const beacon = document.getElementById('stand-beacon');
+  if (standD < 5.4) {
+    beacon.textContent = '🍋 Healing at Tested Lemonade!';
+    if (state.hp < state.maxHp) {
+      state.hp = Math.min(state.maxHp, state.hp + 30 * dt);
+      state.powerCd = Math.max(0, state.powerCd - dt * 1.4);
+      if (state.standHealCd <= 0) { SFX.lemonade(); state.standHealCd = 1.6; }
+    }
+  } else {
+    beacon.textContent = `🍋 Tested Lemonade: ${Math.round(standD)}m`;
+  }
+
+  // Turbo auto-hydrates dizzy hosts by walking past!
+  if (state.hero.id === 'turbo') {
+    for (const h of [...state.hosts]) {
+      if (Math.hypot(state.px - h.x, state.pz - h.z) < 2.2) hydrateHost(h);
+    }
+  }
+
+  // Scan wave expansion
+  if (state.scanRing) {
+    state.scanRing.r += dt * 42;
+    state.scanRing.mesh.scale.setScalar(state.scanRing.r);
+    state.scanRing.mesh.material.opacity = Math.max(0, 1 - state.scanRing.r / state.scanRing.maxR);
+    if (state.scanRing.r >= state.scanRing.maxR) {
+      arenaGroup.remove(state.scanRing.mesh);
+      state.scanRing = null;
+    }
+  }
+
+  // Tornados (E.T. Power)
+  for (let i = state.tornados.length - 1; i >= 0; i--) {
+    const t = state.tornados[i];
+    t.life -= dt; t.tick -= dt;
+    t.grp.rotation.y += dt * 9;
+    for (const e of [...state.enemies]) {
+      const d = Math.hypot(t.x - e.x, t.z - e.z);
+      if (d < t.r * 1.8 && d > 0.5) {
+        e.x += ((t.x - e.x) / d) * 6.5 * dt;
+        e.z += ((t.z - e.z) / d) * 6.5 * dt;
+      }
+      if (d < t.r && t.tick <= 0 && (getEnemyColor(e) === 'black' || getEnemyColor(e) === 'prism')) {
+        hitEnemy(e, 'black', new THREE.Vector3(e.x, 1.5, e.z));
+      }
+    }
+    if (t.tick <= 0) t.tick = 0.42;
+    if (t.life <= 0) { entityGroup.remove(t.grp); state.tornados.splice(i, 1); }
+  }
+
+  // AI Brothers
+  for (const a of state.allies) {
+    a.fireCd -= dt; a.waterCd -= dt; a.bobT += dt * 8;
+    // Turbo AI rescues dizzy hosts!
+    if (a.def.id === 'turbo' && state.hosts.length > 0) {
+      const h = state.hosts[0];
+      const dx = h.x - a.x, dz = h.z - a.z, d = Math.hypot(dx, dz) || 1;
+      if (d > 2.2) { a.x += (dx/d) * 7.2 * dt; a.z += (dz/d) * 7.2 * dt; }
+      else hydrateHost(h);
+      a.rig.grp.position.set(a.x, Math.abs(Math.sin(a.bobT))*0.1, a.z);
+      a.rig.grp.rotation.y = Math.atan2(dx, dz);
+      continue;
+    }
+    // Find best enemy matching hero's color OR completing a primed combo!
+    let target = null, bestSc = Infinity;
+    for (const e of state.enemies) {
+      const d = Math.hypot(e.x - a.x, e.z - a.z);
+      let sc = d;
+      const ec = getEnemyColor(e);
+      if (ec === a.def.color) sc *= 0.4;
+      else if (MIX_RECIPES[ec]?.includes(a.def.color)) {
+        sc *= (e.lastPrimary && e.lastPrimary.color !== a.def.color) ? 0.15 : 0.6;
+      }
+      if (sc < bestSc) { bestSc = sc; target = e; }
+    }
+    if (target) {
+      const dx = target.x - a.x, dz = target.z - a.z, d = Math.hypot(dx, dz) || 1;
+      const ideal = 12;
+      if (d > ideal + 2) { a.x += (dx/d) * 5.2 * dt; a.z += (dz/d) * 5.2 * dt; }
+      else if (d < ideal - 3) { a.x -= (dx/d) * 3.8 * dt; a.z -= (dz/d) * 3.8 * dt; }
+      const cr = resolveCircleBunkers(a.x, a.z, 0.72, 0);
+      a.x = cr.x; a.z = cr.z;
+      a.rig.grp.position.set(a.x, Math.abs(Math.sin(a.bobT))*0.08, a.z);
+      a.rig.grp.rotation.y = Math.atan2(dx, dz);
+      if (a.fireCd <= 0 && d < 32) {
+        a.fireCd = 0.75 + Math.random() * 0.4;
+        const ec = getEnemyColor(target);
+        const col = (ec === a.def.color || MIX_RECIPES[ec]?.includes(a.def.color)) ? a.def.color : ec;
+        const origin = new THREE.Vector3(a.x, 1.5, a.z);
+        const aim = new THREE.Vector3(target.x - a.x, 0.1, target.z - a.z).normalize();
+        fireBall(origin, aim, col, 'hero', { speed: 34, silent: true });
+      }
+    }
+  }
+
+  // Update Enemies
+  for (let i = state.enemies.length - 1; i >= 0; i--) {
+    const e = state.enemies[i];
+    if (e.hurtT > 0) e.hurtT -= dt;
+    if (e.chillT > 0) e.chillT -= dt;
+    if (e.lastPrimary) { e.lastPrimary.t -= dt; if (e.lastPrimary.t <= 0) e.lastPrimary = null; }
+    if (e.revealT > 0 && !e.disguised) e.revealT -= dt;
+
+    // Auto-reveal disguised Splurfs when player looks near them with Visor ON!
+    if (e.disguised && state.visorOn) {
+      const toE = new THREE.Vector3(e.x - state.px, 0, e.z - state.pz).normalize();
+      const fwdV = new THREE.Vector3(-sinY, 0, -cosY);
+      if (toE.dot(fwdV) > 0.78 && Math.hypot(e.x - state.px, e.z - state.pz) < 28) {
+        e.disguised = false; e.revealT = 99; refreshEnemyVisuals(e);
+        spawnFloater(new THREE.Vector3(e.x, 3.0, e.z), 'REVEALED!', COLORS[getEnemyColor(e)].glow);
+      }
+    }
+    // Stealth transparency (Shade Splurfs!)
+    let op = 1;
+    if (e.stealth && e.revealT <= 0 && !(state.visorOn && state.hero.id === 'et')) op = 0.22;
+    e.rig.bodyMat.opacity = op; e.rig.trimMat.opacity = op; e.lbl.material.opacity = Math.max(0.28, op);
+
+    // King Do-Do color shift!
+    if (e.rank === 'king') {
+      e.shiftT -= dt;
+      if (e.shiftT <= 0) {
+        e.shiftT = 5.8;
+        e.layerIdx = (e.layerIdx + 1) % e.layers.length;
+        refreshEnemyVisuals(e);
+        spawnFloater(new THREE.Vector3(e.x, 4.5, e.z), `SHIFT: ${COLORS[getEnemyColor(e)].name.toUpperCase()}!`, COLORS[getEnemyColor(e)].glow);
+      }
+    }
+
+    // Hurt flash
+    if (e.hurtT > 0) e.rig.bodyMat.emissive.setHex(0xffffff);
+    else if (!e.disguised) e.rig.bodyMat.emissive.setHex(getEnemyColor(e) === 'black' ? 0x164a5e : getColorInt(getEnemyColor(e)));
+
+    // Strafe & advance toward player
+    const dx = state.px - e.x, dz = state.pz - e.z, d = Math.hypot(dx, dz) || 1;
+    e.strafeT -= dt; if (e.strafeT <= 0) { e.strafeT = 1.6 + Math.random()*1.8; e.strafeDir *= -1; }
+    const sp = e.speed * (e.chillT > 0 ? 0.45 : 1) * (getEnemyColor(e) === 'yellow' ? 1.28 : 1);
+    const desired = e.rank === 'king' ? 15 : 11;
+    let mx = 0, mz = 0;
+    if (d > desired + 2) { mx += dx / d; mz += dz / d; }
+    else if (d < desired - 2) { mx -= dx / d * 0.7; mz -= dz / d * 0.7; }
+    mx += (-dz / d) * e.strafeDir * 0.65;
+    mz += (dx / d) * e.strafeDir * 0.65;
+    const ml2 = Math.hypot(mx, mz) || 1;
+    const er = resolveCircleBunkers(e.x + (mx/ml2)*sp*dt, e.z + (mz/ml2)*sp*dt, e.rad, 0);
+    e.x = er.x; e.z = er.z;
+    e.bobT += dt * 7;
+    e.rig.grp.position.set(e.x, Math.abs(Math.sin(e.bobT)) * 0.08, e.z);
+    e.rig.grp.rotation.y = Math.atan2(dx, dz);
+
+    // Goobah Gobb chatter
+    e.talkT -= dt;
+    if (e.talkShow > 0) {
+      e.talkShow -= dt;
+      if (e.talkShow <= 0 && e.talkSprite) { entityGroup.remove(e.talkSprite); e.talkSprite = null; }
+    } else if (e.talkT <= 0) {
+      e.talkT = 6 + Math.random() * 6;
+      const line = state.arena.translated ? GOOBAH_TRANS[Math.floor(Math.random()*GOOBAH_TRANS.length)] : GOOBAH_RAW[Math.floor(Math.random()*GOOBAH_RAW.length)];
+      e.talkSprite = makeLabelSprite(line, 'rgba(255,255,255,0.92)', '#111111', 260, 56, 26);
+      e.talkSprite.position.set(e.x, e.rad * 3.6 + 1.35, e.z);
+      entityGroup.add(e.talkSprite);
+      e.talkShow = 2.6;
+    }
+    if (e.talkSprite) e.talkSprite.position.set(e.x, e.rad * 3.6 + 1.35, e.z);
+
+    // Enemy Fire
+    e.fireCd -= dt * (e.chillT > 0 ? 0.5 : 1);
+    if (e.fireCd <= 0 && d < 36) {
+      e.fireCd = e.fireRate + Math.random() * 0.6;
+      const origin = new THREE.Vector3(e.x, e.rad * 1.9, e.z);
+      const aim = new THREE.Vector3(state.px - e.x, (state.py + 1.35) - origin.y, state.pz - e.z).normalize();
+      fireBall(origin, aim, getEnemyColor(e), 'enemy', { speed: e.rank === 'king' ? 23 : 19, scale: e.rank === 'king' ? 1.45 : 1.0 });
+    }
+  }
+
+  // Update Dizzy Hosts
+  for (let i = state.hosts.length - 1; i >= 0; i--) {
+    const h = state.hosts[i];
+    h.timer -= dt;
+    h.ring.scale.setScalar(1 + Math.sin(state.prismT * 6) * 0.08);
+    if (h.timer <= 0) { entityGroup.remove(h.grp); state.hosts.splice(i, 1); }
+  }
+
+  // Update Projectiles
+  for (let i = state.projectiles.length - 1; i >= 0; i--) {
+    const p = state.projectiles[i];
+    p.life -= dt;
+    if (p.homing && state.enemies.length > 0) {
+      let best = null, bd = Infinity;
+      for (const e of state.enemies) {
+        const d = Math.hypot(e.x - p.mesh.position.x, e.z - p.mesh.position.z);
+        if (d < bd) { bd = d; best = e; }
+      }
+      if (best) {
+        const desired = new THREE.Vector3(best.x - p.mesh.position.x, best.rad * 1.8 - p.mesh.position.y, best.z - p.mesh.position.z).normalize();
+        const sp = p.vel.length();
+        p.vel.lerp(desired.multiplyScalar(sp), dt * 6).normalize().multiplyScalar(sp);
+      }
+    }
+    p.vel.y -= p.gravity * dt;
+    p.mesh.position.addScaledVector(p.vel, dt);
+
+    let hit = false;
+    // Floor splatter
+    if (p.mesh.position.y <= 0.05) {
+      p.mesh.position.y = 0.05;
+      stampDecal(p.mesh.position, new THREE.Vector3(0,1,0), p.color, p.color === 'water' ? 1.4 : 1.0);
+      hit = true;
+    }
+    // Perimeter walls
+    if (!hit && (Math.abs(p.mesh.position.x) > HALF_W || Math.abs(p.mesh.position.z) > HALF_D)) {
+      const n = new THREE.Vector3(Math.abs(p.mesh.position.x) > HALF_W ? -Math.sign(p.mesh.position.x) : 0, 0, Math.abs(p.mesh.position.z) > HALF_D ? -Math.sign(p.mesh.position.z) : 0).normalize();
+      stampDecal(p.mesh.position, n, p.color, 1.0);
+      hit = true;
+    }
+    // Bunker hit
+    if (!hit && !p.homing) {
+      const bh = pointHitsBunker(p.mesh.position);
+      if (bh.hit) {
+        stampDecal(p.mesh.position, bh.normal, p.color, 1.0);
+        burstParticles(p.mesh.position, p.color, 5, 5);
+        hit = true;
+      }
+    }
+    // Hit Host (water pod) or Enemy
+    if (!hit && p.owner === 'hero') {
+      if (p.color === 'water') {
+        for (const h of [...state.hosts]) {
+          if (Math.hypot(p.mesh.position.x - h.x, p.mesh.position.z - h.z) < 1.85 && p.mesh.position.y < 2.4) {
+            hydrateHost(h); hit = true; break;
+          }
+        }
+      }
+      if (!hit) {
+        for (const e of [...state.enemies]) {
+          if (Math.hypot(p.mesh.position.x - e.x, p.mesh.position.z - e.z) < e.rad + 0.55 && p.mesh.position.y < e.rad * 3.4) {
+            hitEnemy(e, p.color, p.mesh.position.clone()); hit = true; break;
+          }
+        }
+      }
+    } else if (!hit && p.owner === 'enemy' && state.invuln <= 0) {
+      if (Math.hypot(p.mesh.position.x - state.px, p.mesh.position.z - state.pz) < 0.95 && Math.abs(p.mesh.position.y - (state.py + 1.25)) < 1.25) {
+        state.hp = Math.max(0, state.hp - 12);
+        state.hurtFlashT = 0.25; state.invuln = 0.45;
+        SFX.hurt(); hit = true;
+        if (state.hp <= 0) { finishMatch(false); return; }
+      }
+    }
+    if (hit || p.life <= 0) { entityGroup.remove(p.mesh); state.projectiles.splice(i, 1); }
+  }
+
+  // Particles
+  for (let i = state.particles.length - 1; i >= 0; i--) {
+    const pt = state.particles[i];
+    pt.life -= dt; pt.v.y -= 14 * dt;
+    pt.mesh.position.addScaledVector(pt.v, dt);
+    if (pt.life <= 0) { entityGroup.remove(pt.mesh); state.particles.splice(i, 1); }
+  }
+
+  // Project 3D floaters to screen
+  for (let i = state.floaters.length - 1; i >= 0; i--) {
+    const f = state.floaters[i];
+    f.life -= dt; f.pos.y += dt * 1.4;
+    const p = f.pos.clone().project(camera);
+    if (p.z < 1) {
+      f.el.style.left = `${(p.x * 0.5 + 0.5) * window.innerWidth}px`;
+      f.el.style.top  = `${(-p.y * 0.5 + 0.5) * window.innerHeight}px`;
+      f.el.style.opacity = Math.max(0, f.life / f.maxLife);
+    } else f.el.style.opacity = '0';
+    if (f.life <= 0) { f.el.remove(); state.floaters.splice(i, 1); }
+  }
+
+  // Wave progression
+  if (state.enemies.length === 0) {
+    if (state.waveIdx < state.arena.waves.length - 1) {
+      if (state.waveCooldown > 0) {
+        state.waveCooldown -= dt;
+        if (state.waveCooldown <= 0) { state.waveIdx++; spawnWave(); }
+      } else {
+        state.waveCooldown = 2.0;
+        setKipita('Wave Clear!', 'Take a breath at Tested Lemonade—next wave incoming!', 2.2);
+      }
+    } else if (state.hosts.length === 0) {
+      finishMatch(true);
+    } else if (state.kipitaTimer <= 0.1) {
+      setKipita('Finish Rescue!', `${state.hosts.length} host${state.hosts.length>1?'s':''} still need Water Pods [E]!`, 3);
+    }
+  }
+
+  updateHUD();
+}
+
+// ============================================================
+// UI RENDERING
+// ============================================================
+function renderSelectMenus() {
+  DOM.heroGrid.innerHTML = '';
+  HERO_DEFS.forEach((h, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'hero-card' + (state.selectedHeroIdx === i ? ' active' : '');
+    btn.innerHTML = `
+      <div class="hero-card-head">
+        <div class="swatch-dot" style="background:${COLORS[h.color].hex}; border-color:${h.trimHex}"></div>
+        <div><div class="hc-name">${h.name}</div><div class="hc-sub">${h.full} · ${h.visorName}</div></div>
+      </div>
+      <div class="hc-perk">${h.perk}</div>
+    `;
+    btn.onclick = () => { state.selectedHeroIdx = i; renderSelectMenus(); SFX.unlock(); SFX.hit(); };
+    DOM.heroGrid.appendChild(btn);
+  });
+
+  DOM.arenaGrid.innerHTML = '';
+  ARENAS.forEach((a, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'arena-card' + (state.selectedArenaIdx === i ? ' active' : '');
+    btn.innerHTML = `<div class="ac-ep">${a.ep}</div><div class="ac-title">${a.title}</div><div class="ac-desc">${a.desc}</div>`;
+    btn.onclick = () => {
+      state.selectedArenaIdx = i;
+      renderSelectMenus();
+      buildArena(a);
+      spawnEnemy3D({ c:'red', r:'grunt' });
+      spawnEnemy3D({ c:'blue', r:'grunt' });
+      if (a.id === 'mothership') spawnEnemy3D({ c:'prism', r:'king', name:'King Splurf Do-Do', layers:['red','yellow','green'] });
+      SFX.unlock(); SFX.scan();
+    };
+    DOM.arenaGrid.appendChild(btn);
+  });
+}
+
+function renderHopperBar() {
+  DOM.hopperBar.innerHTML = '';
+  POD_ORDER.forEach((cId, i) => {
+    const c = COLORS[cId];
+    const btn = document.createElement('button');
+    btn.className = 'pod-btn' + (state.color === cId ? ' selected' : '');
+    const bg = cId === 'prism' ? 'conic-gradient(#e63946,#f4c430,#2ecc71,#1d8cf8,#8e44ad,#e63946)' : c.hex;
+    btn.innerHTML = `<span class="pod-key">${i+1}</span><span class="pod-orb" style="background:${bg}; ${cId==='black'?'border-color:#7fdbff':''}"></span><span class="pod-label">${c.name}</span>`;
+    btn.onclick = () => selectColor(cId);
+    DOM.hopperBar.appendChild(btn);
+  });
+  const sep = document.createElement('div'); sep.className = 'pod-sep';
+  DOM.hopperBar.appendChild(sep);
+  const wBtn = document.createElement('button');
+  wBtn.className = 'pod-btn';
+  wBtn.innerHTML = `<span class="pod-key">E</span><span class="pod-orb" style="background:#38bdf8"></span><span class="pod-label">H₂O</span>`;
+  wBtn.onclick = () => playerWaterPod();
+  DOM.hopperBar.appendChild(wBtn);
+}
+
+function updateHUD() {
+  document.getElementById('hh-hp').style.width = `${Math.max(0, (state.hp / state.maxHp) * 100)}%`;
+  document.getElementById('hh-cd').style.width = `${Math.max(0, (1 - state.powerCd / state.hero.powerCd) * 100)}%`;
+  document.getElementById('hud-splurfs').textContent = `Splurfs: ${state.enemies.length}`;
+  document.getElementById('hud-rescued').textContent = `💧 ${state.rescued}${state.hosts.length > 0 ? ` (${state.hosts.length} need)` : ''}`;
+  document.getElementById('hud-score').textContent = state.score.toLocaleString();
+  document.getElementById('squad-mini').innerHTML = state.allies.map(a =>
+    `<span class="squad-pip"><span style="width:7px;height:7px;border-radius:50%;background:${COLORS[a.def.color].hex};display:inline-block"></span>${a.def.name} AI</span>`
+  ).join('');
+
+  const boss = state.enemies.find(e => e.rank === 'king' || e.rank === 'general');
+  const bw = document.getElementById('boss-wrap');
+  if (boss) {
+    bw.classList.add('show');
+    document.getElementById('boss-name').textContent = boss.name.toUpperCase();
+    const cc = getEnemyColor(boss);
+    const hc = document.getElementById('boss-hit-color');
+    hc.textContent = `HIT: ${COLORS[cc].name.toUpperCase()}`; hc.style.color = COLORS[cc].glow;
+    document.getElementById('boss-layers').innerHTML = boss.layers.map((c, idx) => {
+      const pct = idx > boss.layerIdx ? 100 : (idx === boss.layerIdx ? Math.max(0, (boss.hp / boss.maxHp) * 100) : 0);
+      return `<div class="boss-seg"><div class="boss-seg-fill" style="width:${pct}%; background:${COLORS[c].hex}"></div></div>`;
+    }).join('');
+  } else bw.classList.remove('show');
+}
+
+// Button Bindings
+document.getElementById('btn-deploy').onclick = startMatch;
+document.getElementById('btn-resume').onclick = resumeGame;
+document.getElementById('btn-restart').onclick = startMatch;
+document.getElementById('btn-menu').onclick = goToMenu;
+document.getElementById('btn-res-replay').onclick = startMatch;
+document.getElementById('btn-res-menu').onclick = goToMenu;
+document.getElementById('btn-pause').onclick = () => state.phase === 'playing' ? pauseGame() : resumeGame();
+document.getElementById('btn-visor').onclick = () => toggleVisorAndScan();
+document.getElementById('btn-water').onclick = () => playerWaterPod();
+document.getElementById('btn-power').onclick = () => activatePower();
+document.getElementById('btn-mute').onclick = (e) => {
+  SFX.muted = !SFX.muted;
+  e.currentTarget.innerHTML = SFX.muted
+    ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ff6b6b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>'
+    : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>';
+};
+
+// Boot into rotating live 3D arena preview!
+renderSelectMenus();
+renderHopperBar();
+buildArena(ARENAS[state.selectedArenaIdx]);
+spawnEnemy3D({ c:'red', r:'grunt' });
+spawnEnemy3D({ c:'blue', r:'grunt' });
+spawnEnemy3D({ c:'yellow', r:'grunt' });
+spawnEnemy3D({ c:'purple', r:'general', name:'Preview Boss', layers:['purple','red'] });
+requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>
