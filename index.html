@@ -495,15 +495,15 @@
       <div class="section-label">The Young Guns Squad</div>
       <div class="roster-strip">
         <div class="roster-pill">
-          <div class="swatch-dot" style="background:#1e242b; border-color:#7fdbff"></div>
-          <div><div class="name">E.T. (Solomon, 14)</div><div class="role">Night Vision · Black Tornado</div></div>
+          <img src="./assets/digits_head.png" alt="Digits" style="width:32px;height:32px;border-radius:50%;object-fit:cover;border:2px solid #7fdbff;background:#1e242b;flex-shrink:0;" />
+          <div><div class="name">Digits (Solomon, 14)</div><div class="role">Night Vision · Black Tornado</div></div>
         </div>
         <div class="roster-pill">
-          <div class="swatch-dot" style="background:#e63946"></div>
+          <img src="./assets/little_red_head.png" alt="Little Red" style="width:32px;height:32px;border-radius:50%;object-fit:cover;border:2px solid #ffd447;background:#c92a2a;flex-shrink:0;" />
           <div><div class="name">Little Red (Daniel, 12)</div><div class="role">Thermal · Heat-Seeking Burst</div></div>
         </div>
         <div class="roster-pill">
-          <div class="swatch-dot" style="background:#1d8cf8"></div>
+          <img src="./assets/turbo_head.png" alt="Turbo" style="width:32px;height:32px;border-radius:50%;object-fit:cover;border:2px solid #74c0fc;background:#1971c2;flex-shrink:0;" />
           <div><div class="name">Turbo (Ezra, 8)</div><div class="role">Super Speed · Water Pods</div></div>
         </div>
         <div class="roster-pill">
@@ -684,8 +684,8 @@ const MISSIONS = [
     id: 4, ep: 'EP 4', title: 'Lights Out', arena: 'Night Operations Field',
     theme: 'night', unlock: [], unlockLabel: null,
     lesson: 'Responsibility & Trusting Your Team',
-    speaker: 'E.T. (Solomon)',
-    brief: 'Shade Splurfs killed the stadium lights! They go nearly invisible in the dark—use E.T.’s Night Vision cone (or press [V] to pulse Kipita’s radar!), pop them with Black paint, and watch out for Mia’s camera flash!',
+    speaker: 'Digits (Solomon)',
+    brief: 'Shade Splurfs killed the stadium lights! They go nearly invisible in the dark—use Digits’ Night Vision cone (or press [V] to pulse Kipita’s radar!), pop them with Black paint, and watch out for Mia’s camera flash!',
     requireWater: true, darkMode: true, miaChance: 0.45, translated: false,
     standPos: { x: 104, y: 380 },
     bunkers: [
@@ -700,7 +700,7 @@ const MISSIONS = [
       [ {c:'black', r:'grunt', n:5, stealth:true}, {c:'red', r:'grunt', n:2} ],
       [ {c:'black', r:'enforcer', n:2, stealth:true}, {c:'black', r:'grunt', n:3, stealth:true}, {c:'blue', r:'enforcer', n:1} ]
     ],
-    outro: 'E.T. led the brothers through total darkness and kept the family’s secret safe from Mia’s camera. Responsibility means trusting your team!'
+    outro: 'Digits led the brothers through total darkness and kept the family’s secret safe from Mia’s camera. Responsibility means trusting your team!'
   },
   {
     id: 5, ep: 'EP 5', title: 'Speedball Showdown', arena: 'Pro Speedball Tournament Turf',
@@ -1080,7 +1080,7 @@ function getEffectiveColorHex(colorId) {
 function createHeroes() {
   return [
     {
-      id: 'et', name: 'E.T.', full: 'Solomon ("Bubba")', color: 'black',
+      id: 'et', name: 'Digits', full: 'Solomon ("Bubba")', color: 'black',
       jersey: '#222831', trim: '#7fdbff', helmet: '#15191f',
       x: 215, y: 260, r: 19, hp: 120, maxHp: 120, speed: 215,
       aim: 0, fireCd: 0, powerCd: 0, powerMax: 7.0, waterCd: 0,
@@ -1480,7 +1480,7 @@ function activateHeroPower(hero, fallbackColor) {
     hero.invuln = 0.7;
     addParticles(hero.x, hero.y, '#7fdbff', 14, 180, 5);
     addFloater(hero.x, hero.y - 34, 'BLACK TORNADO!', '#7fdbff', 15);
-    setKipita('E.T. Power', 'Black Tornado pulling Splurfs in & popping Shade layers!', 3.2);
+    setKipita('Digits Power', 'Black Tornado pulling Splurfs in & popping Shade layers!', 3.2);
   } else if (hero.id === 'red') {
     // Little Red: Heat-Seeking Red Fireball Burst + Super Jump invuln!
     hero.jumpTimer = 0.45;
@@ -2557,6 +2557,23 @@ function drawHost(ho) {
   ctx.restore();
 }
 
+// Preload illustrated character & Splurf sprites
+const SPRITE_IMGS = {};
+function load2DSprite(key, src) {
+  const im = new Image();
+  im.src = src;
+  SPRITE_IMGS[key] = im;
+}
+load2DSprite('et', './assets/digits.png');
+load2DSprite('red', './assets/little_red.png');
+load2DSprite('turbo', './assets/turbo.png');
+load2DSprite('splurf_red', './assets/splurf_red.png');
+load2DSprite('splurf_blue', './assets/splurf_blue.png');
+load2DSprite('splurf_black', './assets/splurf_black.png');
+load2DSprite('splurf_yellow', './assets/splurf_yellow.png');
+load2DSprite('splurf_purple', './assets/splurf_purple.png');
+load2DSprite('splurf_green', './assets/splurf_green.png');
+
 function drawEnemy(e) {
   const colId = getCurrentEnemyColor(e);
   const cObj = COLORS[colId] || COLORS.red;
@@ -2565,7 +2582,6 @@ function drawEnemy(e) {
   ctx.save();
   let alpha = 1;
   if (e.stealth && e.revealTimer <= 0) {
-    // Partially visible near E.T. Night Vision!
     const et = state.heroes[0];
     const dET = et && et.hp > 0 ? dist(et.x, et.y, e.x, e.y) : 999;
     alpha = dET < 340 ? clamp(1 - (dET - 140) / 240, 0.25, 0.95) : 0.16;
@@ -2574,11 +2590,10 @@ function drawEnemy(e) {
 
   const bob = Math.sin(e.walkPhase) * 2.5;
   // Shadow
-  ctx.fillStyle = 'rgba(0,0,0,0.32)';
-  ctx.beginPath(); ctx.ellipse(e.x, e.y + e.r * 0.72, e.r * 0.92, e.r * 0.45, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,0.34)';
+  ctx.beginPath(); ctx.ellipse(e.x, e.y + e.r * 0.78, e.r * 0.92, e.r * 0.42, 0, 0, Math.PI * 2); ctx.fill();
 
   if (e.disguised) {
-    // Disguised ordinary player before mask visor reveals!
     ctx.fillStyle = '#9aa5a0';
     ctx.strokeStyle = '#495057';
     ctx.lineWidth = 2.5;
@@ -2594,9 +2609,9 @@ function drawEnemy(e) {
   }
 
   // Visor Glowing Splurf Aura!
-  const glowR = e.r + 7 + Math.sin(state.prismAngle * 6 + e.walkPhase) * 2;
-  ctx.fillStyle = colId === 'black' ? 'rgba(127,219,255,0.28)' : `${colHex}44`;
-  ctx.beginPath(); ctx.arc(e.x, e.y + bob, glowR, 0, Math.PI * 2); ctx.fill();
+  const glowR = e.r + 8 + Math.sin(state.prismAngle * 6 + e.walkPhase) * 2;
+  ctx.fillStyle = colId === 'black' ? 'rgba(127,219,255,0.28)' : `${colHex}48`;
+  ctx.beginPath(); ctx.ellipse(e.x, e.y + e.r * 0.35, glowR, glowR * 0.55, 0, 0, Math.PI * 2); ctx.fill();
 
   // Outer layer ring for Generals/Bosses
   if (e.layers.length - e.layerIdx > 1) {
@@ -2604,33 +2619,33 @@ function drawEnemy(e) {
     ctx.strokeStyle = nextCol;
     ctx.lineWidth = 4;
     ctx.setLineDash([7, 4]);
-    ctx.beginPath(); ctx.arc(e.x, e.y + bob, e.r + 9, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(e.x, e.y + e.r * 0.2, e.r + 12, (e.r + 12) * 0.75, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.setLineDash([]);
   }
 
-  // Body / Goo alien host
-  ctx.fillStyle = e.hurtFlash > 0 ? '#ffffff' : colHex;
-  ctx.strokeStyle = colId === 'black' ? '#7fdbff' : '#ffffff';
-  ctx.lineWidth = e.rank === 'king' ? 4 : 2.5;
-  ctx.beginPath(); ctx.arc(e.x, e.y + bob, e.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  // Draw official glossy Splurf sprite (color-matched!)
+  const spKey = `splurf_${colId === 'prism' ? 'purple' : colId}`;
+  const spImg = SPRITE_IMGS[spKey] || SPRITE_IMGS.splurf_purple;
+  if (spImg && spImg.complete && spImg.naturalWidth > 0) {
+    const targetH = e.r * 3.1;
+    const targetW = targetH * (spImg.naturalWidth / spImg.naturalHeight);
+    ctx.save();
+    ctx.translate(e.x, e.y + e.r * 0.78 + bob);
+    if (e.hurtFlash > 0) ctx.scale(1.14, 0.88);
+    ctx.drawImage(spImg, -targetW / 2, -targetH, targetW, targetH);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = e.hurtFlash > 0 ? '#ffffff' : colHex;
+    ctx.strokeStyle = colId === 'black' ? '#7fdbff' : '#ffffff';
+    ctx.lineWidth = e.rank === 'king' ? 4 : 2.5;
+    ctx.beginPath(); ctx.arc(e.x, e.y + bob, e.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
 
-  // Mood Eyes / Crown
-  ctx.fillStyle = '#111';
-  ctx.beginPath();
-  ctx.arc(e.x - e.r * 0.3, e.y - 3 + bob, e.rank === 'king' ? 5 : 3.4, 0, Math.PI * 2);
-  ctx.arc(e.x + e.r * 0.3, e.y - 3 + bob, e.rank === 'king' ? 5 : 3.4, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#fff';
-  ctx.beginPath();
-  ctx.arc(e.x - e.r * 0.3 + 1, e.y - 4 + bob, 1.4, 0, Math.PI * 2);
-  ctx.arc(e.x + e.r * 0.3 + 1, e.y - 4 + bob, 1.4, 0, Math.PI * 2);
-  ctx.fill();
-
-  // King Do-Do crown!
+  // King Do-Do / General crown!
   if (e.rank === 'king' || e.rank === 'general') {
     ctx.fillStyle = e.rank === 'king' ? '#ffe066' : '#f1c40f';
     ctx.strokeStyle = '#7a5800'; ctx.lineWidth = 2;
-    const cy = e.y - e.r + 2 + bob;
+    const cy = e.y - e.r * 2.1 + bob;
     ctx.beginPath();
     ctx.moveTo(e.x - 16, cy); ctx.lineTo(e.x - 12, cy - 16); ctx.lineTo(e.x - 4, cy - 6);
     ctx.lineTo(e.x, cy - 20); ctx.lineTo(e.x + 4, cy - 6); ctx.lineTo(e.x + 12, cy - 16);
@@ -2638,12 +2653,12 @@ function drawEnemy(e) {
   }
 
   // Color label badge (colorblind-friendly!)
-  ctx.fillStyle = 'rgba(0,0,0,0.75)';
-  roundRect(ctx, e.x - 24, e.y + e.r + 4, 48, 15, 5); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,0.8)';
+  roundRect(ctx, e.x - 24, e.y + e.r * 0.88, 48, 15, 5); ctx.fill();
   ctx.fillStyle = colId === 'black' ? '#7fdbff' : cObj.glow;
   ctx.font = '900 9.5px Trebuchet MS';
   ctx.textAlign = 'center';
-  ctx.fillText(cObj.name.toUpperCase(), e.x, e.y + e.r + 14.5);
+  ctx.fillText(cObj.name.toUpperCase(), e.x, e.y + e.r * 0.88 + 10.5);
 
   // Combo priming ring (Red+Blue / Blue+Yellow)
   if (e.lastPrimary && e.lastPrimary.timer > 0) {
@@ -2652,23 +2667,24 @@ function drawEnemy(e) {
       const need = rec.find(c => c !== e.lastPrimary.color);
       ctx.strokeStyle = COLORS[need].glow;
       ctx.lineWidth = 3.5;
-      ctx.beginPath(); ctx.arc(e.x, e.y + bob, e.r + 13, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(e.x, e.y + e.r * 0.25, e.r + 16, (e.r + 16) * 0.65, 0, 0, Math.PI * 2); ctx.stroke();
     }
   }
 
   // Goobah Gobb Speech Bubble
   if (e.talkShow > 0) {
-    ctx.fillStyle = 'rgba(255,255,255,0.92)';
-    roundRect(ctx, e.x - 42, e.y - e.r - 36, 84, 19, 8); ctx.fill();
+    const by = e.y - e.r * 2.35 - 24;
+    ctx.fillStyle = 'rgba(255,255,255,0.94)';
+    roundRect(ctx, e.x - 42, by, 84, 19, 8); ctx.fill();
     ctx.fillStyle = '#111';
     ctx.font = '800 9.5px Trebuchet MS';
-    ctx.fillText(e.talkText, e.x, e.y - e.r - 23);
+    ctx.fillText(e.talkText, e.x, by + 13);
   }
 
   // Chill frost tint
   if (e.chillTimer > 0) {
     ctx.strokeStyle = '#7ee2ff'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(e.x, e.y + bob, e.r + 3, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(e.x, e.y + e.r * 0.25, e.r + 6, (e.r + 6) * 0.7, 0, 0, Math.PI * 2); ctx.stroke();
   }
   ctx.restore();
 }
@@ -2678,14 +2694,14 @@ function drawHero(h, idx) {
   const isP1 = !state.isDemo && idx === state.p1HeroIdx;
   const isP2 = !state.isDemo && state.mode === '2p' && idx === state.p2HeroIdx;
   const jumpScale = h.jumpTimer > 0 ? 1 + Math.sin(h.jumpTimer / 0.45 * Math.PI) * 0.35 : 1;
-  const bob = Math.sin(h.walkPhase) * 2.2;
+  const bob = Math.sin(h.walkPhase) * 2.4;
 
   ctx.save();
   // Active player selection ring
   if (isP1 || isP2) {
     ctx.strokeStyle = isP1 ? '#ffd447' : '#38bdf8';
-    ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.ellipse(h.x, h.y + 8, h.r + 9, (h.r + 9) * 0.72, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.ellipse(h.x, h.y + h.r * 0.75, h.r + 11, (h.r + 11) * 0.46, 0, 0, Math.PI * 2); ctx.stroke();
   }
 
   // Subtle visor cone for P1
@@ -2699,48 +2715,49 @@ function drawHero(h, idx) {
   }
 
   // Drop shadow
-  ctx.fillStyle = 'rgba(0,0,0,0.34)';
-  ctx.beginPath(); ctx.ellipse(h.x, h.y + h.r * 0.72, h.r * 0.9, h.r * 0.45, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,0.36)';
+  ctx.beginPath(); ctx.ellipse(h.x, h.y + h.r * 0.78, h.r * 0.95, h.r * 0.42, 0, 0, Math.PI * 2); ctx.fill();
 
   ctx.translate(h.x, h.y + bob);
   ctx.scale(jumpScale, jumpScale);
 
-  // Paintball marker & hopper (rotated toward aim)
+  // Draw illustrated character sprite (flipped gently horizontally to face aim!)
+  const hImg = SPRITE_IMGS[h.id];
+  if (hImg && hImg.complete && hImg.naturalWidth > 0) {
+    const targetH = h.id === 'turbo' ? 60 : h.id === 'red' ? 64 : 70;
+    const targetW = targetH * (hImg.naturalWidth / hImg.naturalHeight);
+    ctx.save();
+    const faceLeft = Math.cos(h.aim) < -0.1;
+    if (faceLeft) ctx.scale(-1, 1);
+    if (h.hurtFlash > 0) ctx.globalAlpha = 0.65;
+    ctx.drawImage(hImg, -targetW / 2, -targetH + h.r * 0.8, targetW, targetH);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = h.hurtFlash > 0 ? '#ffffff' : h.jersey;
+    ctx.strokeStyle = h.trim; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(0, 0, h.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+
+  // Paintball marker & loaded color hopper (pointing toward aim!)
   ctx.save();
   ctx.rotate(h.aim);
   const kick = h.recoil * 5;
   const hopperCol = isP1 ? getEffectiveColorHex(state.p1Color) : isP2 ? getEffectiveColorHex(state.p2Color) : getEffectiveColorHex(h.color);
-  // Barrel
-  ctx.fillStyle = '#2b3036';
-  roundRect(ctx, 8 - kick, -3.5, 22, 7, 3); ctx.fill();
-  // Hopper showing loaded paintball color!
+  ctx.fillStyle = '#242a30';
+  roundRect(ctx, 10 - kick, -3.5, 22, 7, 3); ctx.fill();
   ctx.fillStyle = hopperCol;
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.arc(11 - kick, -7, 6.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(14 - kick, -7, 6.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   ctx.restore();
 
-  // Jersey body
-  ctx.fillStyle = h.hurtFlash > 0 ? '#ffffff' : h.jersey;
-  ctx.strokeStyle = h.trim; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.arc(0, 0, h.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-  // Bonded Ambassador Mask Visor!
-  ctx.save();
-  ctx.rotate(h.aim);
-  ctx.fillStyle = h.helmet;
-  ctx.beginPath(); ctx.arc(3, 0, h.r * 0.68, -1.1, 1.1); ctx.fill();
-  // Glowing visor lens
-  ctx.fillStyle = h.trim;
-  roundRect(ctx, 6, -8, 8, 16, 4); ctx.fill();
-  ctx.restore();
-
-  // Name tag
-  ctx.fillStyle = 'rgba(0,0,0,0.68)';
-  roundRect(ctx, -28, -h.r - 22, 56, 14, 5); ctx.fill();
+  // Name tag above head
+  const tagY = -(h.id === 'turbo' ? 52 : h.id === 'red' ? 56 : 62);
+  ctx.fillStyle = 'rgba(0,0,0,0.72)';
+  roundRect(ctx, -32, tagY, 64, 15, 5); ctx.fill();
   ctx.fillStyle = isP1 ? '#ffe066' : isP2 ? '#7ee2ff' : '#e6f0ea';
   ctx.font = '900 9.5px Trebuchet MS';
   ctx.textAlign = 'center';
-  ctx.fillText(isP1 ? `P1 ${h.name}` : isP2 ? `P2 ${h.name}` : h.name, 0, -h.r - 12);
+  ctx.fillText(isP1 ? `P1 ${h.name}` : isP2 ? `P2 ${h.name}` : h.name, 0, tagY + 10.5);
 
   ctx.restore();
 }
@@ -2845,8 +2862,9 @@ function renderHeroesUI() {
     const chip = document.createElement('div');
     chip.className = 'hero-chip' + (isP1 ? ' active' : '') + (isP2 ? ' p2' : '') + (h.hp <= 0 ? ' down' : '');
     chip.onclick = () => { if (state.mode === '1p' && state.phase === 'playing') switchP1Hero(i); };
+    const headMap = { et:'./assets/digits_head.png', red:'./assets/little_red_head.png', turbo:'./assets/turbo_head.png' };
     chip.innerHTML = `
-      <div class="swatch-dot" style="background:${h.jersey}; border-color:${h.trim}"></div>
+      <img src="${headMap[h.id]}" alt="${h.name}" style="width:28px;height:28px;border-radius:50%;object-fit:cover;border:2px solid ${h.trim};background:${h.jersey};flex-shrink:0;" />
       <div class="hero-meta">
         <div class="hn"><span>${h.name}</span><span class="hbadge">${isP1 ? 'P1' : isP2 ? `P2·${COLORS[state.p2Color].name}` : 'AI'}</span></div>
         <div class="bar-track"><div class="bar-fill" id="hp-${h.id}" style="width:100%; background:${h.trim}"></div></div>

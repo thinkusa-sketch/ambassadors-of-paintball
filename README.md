@@ -10,8 +10,8 @@ Playable **2D Top-Down Squad / Co-op** AND **3D First-Person Shooter (FPS)** mod
 
 ## 3D FPS Mode (`3d/`)
 
-- **All 3 Selectable Brothers (unique visor, marker viewmodel & power!):**
-  - **E.T. (Solomon, Black):** Toggleable **Night Vision** visor reveals Shade Splurfs · **Black Tornado** vortex + shadow dash
+- **All 3 Selectable Brothers (unique visor, marker viewmodel, portrait & power!):**
+  - **Digits (Solomon, Black):** Toggleable **Night Vision** visor reveals Shade Splurfs · **Black Tornado** vortex + shadow dash
   - **Little Red (Daniel, Red):** **Thermal** visor · **Super Jump** onto crates · **3 Heat-Seeking Fireballs**
   - **Turbo (Ezra, Blue):** Fastest speed + higher FOV · Auto-hydrates dizzy hosts · **5-Pod Hydro Splash**
 - **6 Selectable 3D Season 1 Arenas:** *The Crate* (Scenario), *Brain Freeze* (Frost & Snow), *Lights Out* (Night Stadium), *Speedball Showdown* (Inflatable Doritos/Snake/Cans), *Dry Spell* (City Water Plant with translated *Goobah Gobb*), and *King Splurf Do-Do* (Mothership Deck + shifting Boss).
