@@ -2721,16 +2721,18 @@ function drawHero(h, idx) {
   ctx.translate(h.x, h.y + bob);
   ctx.scale(jumpScale, jumpScale);
 
-  // Draw illustrated character sprite (flipped gently horizontally to face aim!)
+  // Draw masked + marker-holding character sprite facing toward aim!
   const hImg = SPRITE_IMGS[h.id];
   if (hImg && hImg.complete && hImg.naturalWidth > 0) {
-    const targetH = h.id === 'turbo' ? 60 : h.id === 'red' ? 64 : 70;
+    const targetH = h.id === 'turbo' ? 58 : h.id === 'red' ? 66 : 72;
     const targetW = targetH * (hImg.naturalWidth / hImg.naturalHeight);
     ctx.save();
     const faceLeft = Math.cos(h.aim) < -0.1;
-    if (faceLeft) ctx.scale(-1, 1);
+    const defaultLeft = h.id === 'red';
+    if (defaultLeft ? !faceLeft : faceLeft) ctx.scale(-1, 1);
+    const kickX = h.recoil * -4;
     if (h.hurtFlash > 0) ctx.globalAlpha = 0.65;
-    ctx.drawImage(hImg, -targetW / 2, -targetH + h.r * 0.8, targetW, targetH);
+    ctx.drawImage(hImg, -targetW / 2 + kickX, -targetH + h.r * 0.82, targetW, targetH);
     ctx.restore();
   } else {
     ctx.fillStyle = h.hurtFlash > 0 ? '#ffffff' : h.jersey;
@@ -2738,20 +2740,17 @@ function drawHero(h, idx) {
     ctx.beginPath(); ctx.arc(0, 0, h.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
 
-  // Paintball marker & loaded color hopper (pointing toward aim!)
+  // Loaded hopper color & aim indicator dot
   ctx.save();
   ctx.rotate(h.aim);
-  const kick = h.recoil * 5;
   const hopperCol = isP1 ? getEffectiveColorHex(state.p1Color) : isP2 ? getEffectiveColorHex(state.p2Color) : getEffectiveColorHex(h.color);
-  ctx.fillStyle = '#242a30';
-  roundRect(ctx, 10 - kick, -3.5, 22, 7, 3); ctx.fill();
   ctx.fillStyle = hopperCol;
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6;
-  ctx.beginPath(); ctx.arc(14 - kick, -7, 6.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.arc(h.r + 12, 0, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   ctx.restore();
 
   // Name tag above head
-  const tagY = -(h.id === 'turbo' ? 52 : h.id === 'red' ? 56 : 62);
+  const tagY = -(h.id === 'turbo' ? 52 : h.id === 'red' ? 58 : 64);
   ctx.fillStyle = 'rgba(0,0,0,0.72)';
   roundRect(ctx, -32, tagY, 64, 15, 5); ctx.fill();
   ctx.fillStyle = isP1 ? '#ffe066' : isP2 ? '#7ee2ff' : '#e6f0ea';
