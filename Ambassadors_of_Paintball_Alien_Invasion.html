@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>Ambassadors of Paintball: Alien Invasion</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23e63946' stroke='%23ffd447' stroke-width='3'/%3E%3Ccircle cx='11' cy='11' r='4' fill='%23fff' opacity='0.75'/%3E%3C/svg%3E" />
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
   html, body {
-    width: 100%; height: 100%; overflow: hidden;
+    width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none;
     background: #14221a;
     font-family: 'Trebuchet MS', 'Segoe UI', system-ui, -apple-system, sans-serif;
     color: #f4f7f5;
@@ -371,17 +371,73 @@
   }
   .mini-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; border: 1px solid rgba(255,255,255,0.8); }
 
+  /* Virtual Mobile Touch Controls (2D Mode) */
+  #touch-ui-2d { position: fixed; inset: 0; pointer-events: none; z-index: 20; display: none; }
+  body.touch-on #touch-ui-2d.active { display: block; }
+  body.touch-on .action-hints { display: none; }
+  body.touch-on #kipita-toast { display: none; }
+  body.touch-on .hud-bottom { justify-content: center; }
+  .icon-btn.on { border-color: #ffd447; color: #ffd447; background: rgba(255,212,71,0.18); }
+  .joy2d {
+    position: fixed; bottom: max(70px, calc(env(safe-area-inset-bottom) + 64px));
+    width: 112px; height: 112px; border-radius: 50%;
+    pointer-events: auto; touch-action: none;
+    background: rgba(14, 24, 18, 0.36); border: 2px solid rgba(255,255,255,0.3);
+    backdrop-filter: blur(3px);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #joy2d-move { left: max(16px, env(safe-area-inset-left)); }
+  #joy2d-aim  { right: max(16px, env(safe-area-inset-right)); border-color: rgba(255,107,107,0.65); }
+  #joy2d-move::after, #joy2d-aim::after {
+    position: absolute; bottom: 6px; font-size: 9px; font-weight: 900;
+    letter-spacing: 0.1em; color: rgba(255,255,255,0.68); pointer-events: none;
+  }
+  #joy2d-move::after { content: 'MOVE'; }
+  #joy2d-aim::after  { content: 'AIM'; }
+  .joy2d-knob {
+    width: 48px; height: 48px; border-radius: 50%; pointer-events: none;
+    border: 2px solid rgba(255,255,255,0.85); box-shadow: 0 4px 10px rgba(0,0,0,0.45);
+  }
+  #joy2d-move-knob { background: radial-gradient(circle at 35% 30%, rgba(255,224,102,0.95), rgba(212,154,0,0.85)); }
+  #joy2d-aim-knob  { background: radial-gradient(circle at 35% 30%, rgba(255,107,107,0.95), rgba(201,42,42,0.85)); }
+  .touch2d-btns {
+    position: fixed; right: max(16px, env(safe-area-inset-right));
+    bottom: max(192px, calc(env(safe-area-inset-bottom) + 184px));
+    display: flex; gap: 7px; pointer-events: none;
+  }
+  .t2-btn {
+    width: 46px; height: 46px; border-radius: 50%; pointer-events: auto; touch-action: none;
+    border: 2px solid rgba(255,255,255,0.48); background: rgba(14,24,18,0.6);
+    color: #fff; font-weight: 900; font-size: 10px;
+    display: flex; align-items: center; justify-content: center; backdrop-filter: blur(4px);
+  }
+  .t2-btn:active { transform: scale(0.92); filter: brightness(1.2); }
+  #t2-water { background: rgba(29,140,248,0.58); border-color: #7ee2ff; }
+  #t2-power { background: rgba(142,68,173,0.58); border-color: #d391ff; }
+  #t2-scan  { background: rgba(22,102,78,0.62); border-color: #82f3ae; }
+  #t2-swap  { background: rgba(255,212,71,0.38); border-color: #ffd447; }
+
   /* Mobile compact tweaks */
   @media (max-width: 720px) {
-    .panel { padding: 16px 16px; }
-    .hero-chip { min-width: 86px; padding: 4px 6px; }
+    #hud { padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
+    .panel { padding: 14px 14px; border-radius: 16px; }
+    .hero-chip { min-width: 82px; padding: 4px 6px; }
     .hero-chip .hbadge { display: none; }
     #kipita-toast { display: none; }
-    .pod-btn { min-width: 38px; height: 40px; padding: 2px 4px; }
+    .hud-bottom { justify-content: center; }
+    .hopper-bar { gap: 4px; padding: 4px 6px; max-width: 98vw; overflow-x: auto; flex-wrap: nowrap; }
+    .pod-btn { min-width: 36px; height: 40px; padding: 2px 3px; }
+    .pod-key { display: none; }
     .pod-label { font-size: 9px; }
     .hud-center { display: none; }
     .stats-grid { grid-template-columns: repeat(2, 1fr); }
     .action-hints { display: none; }
+    .joy2d { width: 100px; height: 100px; bottom: max(62px, calc(env(safe-area-inset-bottom) + 56px)); }
+    .touch2d-btns { bottom: max(170px, calc(env(safe-area-inset-bottom) + 164px)); }
+  }
+  @media (max-height: 480px) {
+    .joy2d { width: 92px; height: 92px; bottom: max(58px, calc(env(safe-area-inset-bottom) + 52px)); }
+    .touch2d-btns { bottom: max(158px, calc(env(safe-area-inset-bottom) + 150px)); }
   }
 </style>
 </head>
@@ -408,6 +464,7 @@
       </div>
       <div class="hud-right">
         <div class="stat-pill" id="hud-score">0</div>
+        <button class="icon-btn" id="btn-touch-2d" title="Toggle Touch Controls"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></button>
         <button class="icon-btn" id="btn-mute" title="Toggle Sound"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg></button>
         <button class="icon-btn" id="btn-pause" title="Menu / Pause"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg></button>
       </div>
@@ -427,6 +484,18 @@
         <button class="action-pill water" id="btn-water" title="Toss Water Pod (E)">💧 H₂O [E]</button>
         <button class="action-pill" id="btn-power" title="Hero Power (Space)">⚡ PWR [SPC]</button>
       </div>
+    </div>
+  </div>
+
+  <!-- VIRTUAL MOBILE TOUCH CONTROLS (2D MODE) -->
+  <div id="touch-ui-2d">
+    <div class="joy2d" id="joy2d-move"><div class="joy2d-knob" id="joy2d-move-knob"></div></div>
+    <div class="joy2d" id="joy2d-aim"><div class="joy2d-knob" id="joy2d-aim-knob"></div></div>
+    <div class="touch2d-btns">
+      <button class="t2-btn" id="t2-swap">SWAP</button>
+      <button class="t2-btn" id="t2-scan">SCAN</button>
+      <button class="t2-btn" id="t2-power">PWR</button>
+      <button class="t2-btn" id="t2-water">H₂O</button>
     </div>
   </div>
 
@@ -1155,9 +1224,11 @@ function loadMission(m, isDemo = false) {
       : `${m.ep}: ${m.title}! Match glowing Splurf colors. Press [V] to scan!`, 6);
     renderHopperUI();
     renderHeroesUI();
+    if (typeof resetTouch2D === 'function') { resetTouch2D(); syncTouch2D(); }
     spawnWave();
   } else {
     state.phase = 'title';
+    if (typeof syncTouch2D === 'function') syncTouch2D();
     spawnDemoEnemies();
   }
 }
@@ -1307,21 +1378,128 @@ canvas.addEventListener('wheel', e => {
   if (next) selectP1Color(next);
 }, { passive: true });
 
-// Touch support (tap to aim/shoot)
+// Multi-touch Mobile Controls (Dual Thumbsticks + Buttons + Tap-to-Shoot)
+const isTouch2D = () => (
+  window.matchMedia?.('(pointer: coarse)').matches ||
+  'ontouchstart' in window ||
+  navigator.maxTouchPoints > 0
+);
+const touch2D = {
+  enabled: isTouch2D(),
+  moveId: null, mx0: 0, my0: 0, moveX: 0, moveY: 0,
+  aimId: null, ax0: 0, ay0: 0, aimX: 0, aimY: 0, aimActive: false,
+  tapId: null,
+  el: document.getElementById('touch-ui-2d'),
+  moveZone: document.getElementById('joy2d-move'),
+  moveKnob: document.getElementById('joy2d-move-knob'),
+  aimZone: document.getElementById('joy2d-aim'),
+  aimKnob: document.getElementById('joy2d-aim-knob'),
+  btnToggle: document.getElementById('btn-touch-2d')
+};
+function syncTouch2D() {
+  document.body.classList.toggle('touch-on', touch2D.enabled);
+  touch2D.el.classList.toggle('active', touch2D.enabled && state.phase === 'playing');
+  touch2D.btnToggle.classList.toggle('on', touch2D.enabled);
+}
+function resetTouch2D() {
+  touch2D.moveId = null; touch2D.moveX = 0; touch2D.moveY = 0;
+  touch2D.aimId = null; touch2D.aimX = 0; touch2D.aimY = 0; touch2D.aimActive = false;
+  touch2D.tapId = null;
+  touch2D.moveKnob.style.transform = 'translate(0px, 0px)';
+  touch2D.aimKnob.style.transform = 'translate(0px, 0px)';
+}
+touch2D.btnToggle.addEventListener('click', () => {
+  touch2D.enabled = !touch2D.enabled;
+  if (!touch2D.enabled) resetTouch2D();
+  syncTouch2D();
+});
+function bindStick2D(zone, knob, kind) {
+  zone.addEventListener('touchstart', e => {
+    SFX.unlock();
+    if (state.phase !== 'playing') return;
+    e.preventDefault(); e.stopPropagation();
+    const t = e.changedTouches[0];
+    const r = zone.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    if (kind === 'move' && touch2D.moveId === null) {
+      touch2D.moveId = t.identifier; touch2D.mx0 = cx; touch2D.my0 = cy;
+      updateStick2D(t.clientX, t.clientY, kind, knob);
+    } else if (kind === 'aim' && touch2D.aimId === null) {
+      touch2D.aimId = t.identifier; touch2D.ax0 = cx; touch2D.ay0 = cy;
+      updateStick2D(t.clientX, t.clientY, kind, knob);
+    }
+  }, { passive: false });
+}
+function updateStick2D(px, py, kind, knob) {
+  const maxR = 38;
+  const x0 = kind === 'move' ? touch2D.mx0 : touch2D.ax0;
+  const y0 = kind === 'move' ? touch2D.my0 : touch2D.ay0;
+  let dx = px - x0, dy = py - y0;
+  const d = Math.hypot(dx, dy);
+  if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+  knob.style.transform = `translate(${dx}px, ${dy}px)`;
+  const nx = Math.abs(dx / maxR) > 0.1 ? dx / maxR : 0;
+  const ny = Math.abs(dy / maxR) > 0.1 ? dy / maxR : 0;
+  if (kind === 'move') { touch2D.moveX = nx; touch2D.moveY = ny; }
+  else {
+    touch2D.aimX = nx; touch2D.aimY = ny;
+    touch2D.aimActive = Math.hypot(nx, ny) > 0.15;
+  }
+}
+bindStick2D(touch2D.moveZone, touch2D.moveKnob, 'move');
+bindStick2D(touch2D.aimZone, touch2D.aimKnob, 'aim');
+
 canvas.addEventListener('touchstart', e => {
   SFX.unlock();
   if (state.phase !== 'playing') return;
-  const t = e.touches[0];
-  const p = screenToWorld(t.clientX, t.clientY);
-  input.mouseX = p.x; input.mouseY = p.y;
-  input.mouseDown = true;
-}, { passive: true });
-canvas.addEventListener('touchmove', e => {
-  const t = e.touches[0];
-  const p = screenToWorld(t.clientX, t.clientY);
-  input.mouseX = p.x; input.mouseY = p.y;
-}, { passive: true });
-canvas.addEventListener('touchend', () => { input.mouseDown = false; });
+  e.preventDefault();
+  const t = e.changedTouches[0];
+  if (touch2D.tapId === null) {
+    touch2D.tapId = t.identifier;
+    const p = screenToWorld(t.clientX, t.clientY);
+    input.mouseX = p.x; input.mouseY = p.y;
+    input.mouseDown = true;
+  }
+}, { passive: false });
+window.addEventListener('touchmove', e => {
+  if (state.phase !== 'playing') return;
+  for (const t of e.changedTouches) {
+    if (t.identifier === touch2D.moveId) { e.preventDefault(); updateStick2D(t.clientX, t.clientY, 'move', touch2D.moveKnob); }
+    else if (t.identifier === touch2D.aimId) { e.preventDefault(); updateStick2D(t.clientX, t.clientY, 'aim', touch2D.aimKnob); }
+    else if (t.identifier === touch2D.tapId) {
+      const p = screenToWorld(t.clientX, t.clientY);
+      input.mouseX = p.x; input.mouseY = p.y;
+    }
+  }
+}, { passive: false });
+function endTouch2D(e) {
+  for (const t of e.changedTouches) {
+    if (t.identifier === touch2D.moveId) {
+      touch2D.moveId = null; touch2D.moveX = 0; touch2D.moveY = 0;
+      touch2D.moveKnob.style.transform = 'translate(0px, 0px)';
+    }
+    if (t.identifier === touch2D.aimId) {
+      touch2D.aimId = null; touch2D.aimX = 0; touch2D.aimY = 0; touch2D.aimActive = false;
+      touch2D.aimKnob.style.transform = 'translate(0px, 0px)';
+    }
+    if (t.identifier === touch2D.tapId) {
+      touch2D.tapId = null; input.mouseDown = false;
+    }
+  }
+}
+window.addEventListener('touchend', endTouch2D, { passive: true });
+window.addEventListener('touchcancel', endTouch2D, { passive: true });
+
+function bindT2Btn(id, fn) {
+  const b = document.getElementById(id);
+  b.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); SFX.unlock(); if (state.phase === 'playing') fn(); }, { passive: false });
+  b.addEventListener('click', e => { e.stopPropagation(); SFX.unlock(); if (state.phase === 'playing') fn(); });
+}
+bindT2Btn('t2-water', () => tossWaterPod(state.heroes[state.p1HeroIdx], state.p1HeroIdx));
+bindT2Btn('t2-power', () => activateHeroPower(state.heroes[state.p1HeroIdx], state.p1Color));
+bindT2Btn('t2-scan',  () => triggerScanPulse(state.heroes[state.p1HeroIdx]));
+bindT2Btn('t2-swap',  () => { if (state.mode === '1p') switchP1Hero((state.p1HeroIdx + 1) % 3); });
+syncTouch2D();
 
 window.addEventListener('keydown', e => {
   if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space',' '].includes(e.key) || e.code === 'Space') {
@@ -2109,18 +2287,23 @@ function updateGame(dt) {
 }
 
 function updatePlayer1Hero(h, dt) {
-  let mx = 0, my = 0;
+  let mx = touch2D.moveX, my = touch2D.moveY;
   if (input.keys.has('KeyW') || (state.mode === '1p' && input.keys.has('ArrowUp'))) my -= 1;
   if (input.keys.has('KeyS') || (state.mode === '1p' && input.keys.has('ArrowDown'))) my += 1;
   if (input.keys.has('KeyA') || (state.mode === '1p' && input.keys.has('ArrowLeft'))) mx -= 1;
   if (input.keys.has('KeyD') || (state.mode === '1p' && input.keys.has('ArrowRight'))) mx += 1;
   const ml = Math.hypot(mx, my);
-  if (ml > 0) { mx /= ml; my /= ml; }
+  if (ml > 1) { mx /= ml; my /= ml; }
   h.vx = mx * h.speed;
   h.vy = my * h.speed;
-  h.aim = Math.atan2(input.mouseY - h.y, input.mouseX - h.x);
 
-  if (input.mouseDown && h.fireCd <= 0) {
+  if (touch2D.aimActive) {
+    h.aim = Math.atan2(touch2D.aimY, touch2D.aimX);
+  } else {
+    h.aim = Math.atan2(input.mouseY - h.y, input.mouseX - h.x);
+  }
+
+  if ((input.mouseDown || touch2D.aimActive) && h.fireCd <= 0) {
     h.fireCd = 0.155;
     h.recoil = 1;
     firePaintball(h.x + Math.cos(h.aim)*24, h.y + Math.sin(h.aim)*24, h.aim, state.p1Color, 'hero');
@@ -2972,20 +3155,25 @@ function startCurrentBrief() {
 function pauseGame() {
   state.phase = 'paused';
   input.mouseDown = false;
+  resetTouch2D();
   DOM.screenPause.classList.remove('hidden');
+  syncTouch2D();
 }
 function resumeGame() {
   state.phase = 'playing';
   DOM.screenPause.classList.add('hidden');
+  syncTouch2D();
 }
 function returnToTitle() {
   state.phase = 'title';
   input.mouseDown = false;
+  resetTouch2D();
   DOM.hud.classList.add('hidden');
   DOM.screenPause.classList.add('hidden');
   DOM.screenBrief.classList.add('hidden');
   DOM.screenResult.classList.add('hidden');
   DOM.screenTitle.classList.remove('hidden');
+  syncTouch2D();
   renderMissionGrid();
   loadMission(MISSIONS[0], true);
 }
@@ -2993,8 +3181,10 @@ function returnToTitle() {
 function finishMission(won) {
   state.phase = 'result';
   input.mouseDown = false;
+  resetTouch2D();
   DOM.hud.classList.add('hidden');
   DOM.screenResult.classList.remove('hidden');
+  syncTouch2D();
 
   if (won && !state.mission.endless) {
     state.completedIds.add(state.mission.id);

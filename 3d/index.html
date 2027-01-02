@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>Ambassadors of Paintball 3D FPS — The Young Guns</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%231d8cf8' stroke='%23ffd447' stroke-width='3'/%3E%3Ccircle cx='11' cy='11' r='4' fill='%23fff' opacity='0.8'/%3E%3C/svg%3E" />
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
   html, body {
-    width: 100%; height: 100%; overflow: hidden;
+    width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none;
     background: #0d1612;
     font-family: 'Trebuchet MS', 'Segoe UI', system-ui, -apple-system, sans-serif;
     color: #f4f7f5;
@@ -312,11 +312,99 @@
   .stat-card .v { font-size: 22px; font-weight: 900; color: #ffd447; }
   .stat-card .k { font-size: 11px; color: #a8c0b1; margin-top: 2px; }
 
+  /* Touch Controls Overlay (shown on touch devices or via HUD toggle) */
+  #touch-ui {
+    position: fixed; inset: 0; pointer-events: none; z-index: 16; display: none;
+  }
+  body.touch-on #touch-ui.active { display: block; }
+  body.touch-on #lock-prompt { display: none !important; }
+  body.touch-on .action-pills { display: none; }
+  body.touch-on #kipita-toast { display: none; }
+  body.touch-on .hud-bottom { justify-content: center; }
+  .joy-zone {
+    position: fixed;
+    left: max(18px, env(safe-area-inset-left));
+    bottom: max(76px, calc(env(safe-area-inset-bottom) + 70px));
+    width: 124px; height: 124px;
+    pointer-events: auto; touch-action: none;
+    border-radius: 50%;
+    background: rgba(14, 24, 20, 0.38);
+    border: 2px solid rgba(255, 255, 255, 0.32);
+    backdrop-filter: blur(3px);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .joy-zone::after {
+    content: 'MOVE'; position: absolute; bottom: 7px; font-size: 9px; font-weight: 900;
+    letter-spacing: 0.1em; color: rgba(255,255,255,0.68); pointer-events: none;
+  }
+  .joy-knob {
+    width: 52px; height: 52px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, rgba(255,224,102,0.95), rgba(212,154,0,0.85));
+    border: 2px solid rgba(255,255,255,0.85);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+    pointer-events: none;
+    transform: translate(0, 0);
+  }
+  .touch-actions {
+    position: fixed;
+    right: max(18px, env(safe-area-inset-right));
+    bottom: max(76px, calc(env(safe-area-inset-bottom) + 70px));
+    width: 204px; height: 174px;
+    pointer-events: none;
+  }
+  .t-btn {
+    position: absolute; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.45);
+    background: rgba(14, 24, 20, 0.56);
+    color: #fff; font-weight: 900; font-size: 11px; letter-spacing: 0.02em;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    pointer-events: auto; touch-action: none;
+    backdrop-filter: blur(4px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  }
+  .t-btn:active, .t-btn.pressed { transform: scale(0.92); filter: brightness(1.22); }
+  #tb-fire {
+    right: 0; bottom: 0; width: 78px; height: 78px; font-size: 13px;
+    background: radial-gradient(circle at 35% 30%, rgba(255,107,107,0.92), rgba(201,42,42,0.88));
+    border-color: rgba(255,224,102,0.9);
+  }
+  #tb-jump {
+    right: 90px; bottom: 4px; width: 56px; height: 56px;
+    background: rgba(255,212,71,0.42); border-color: rgba(255,212,71,0.85); color: #fff8d6;
+  }
+  #tb-water {
+    right: 8px; bottom: 92px; width: 54px; height: 54px;
+    background: rgba(29,140,248,0.52); border-color: rgba(126,226,255,0.9);
+  }
+  #tb-power {
+    right: 74px; bottom: 78px; width: 54px; height: 54px;
+    background: rgba(142,68,173,0.52); border-color: rgba(211,140,255,0.9);
+  }
+  #tb-visor {
+    right: 142px; bottom: 68px; width: 52px; height: 52px; font-size: 10px;
+    background: rgba(22,102,78,0.58); border-color: rgba(130,243,174,0.85);
+  }
+  .icon-btn.on { border-color: #ffd447; color: #ffd447; background: rgba(255,212,71,0.18); }
+
   @media (max-width: 760px) {
+    #hud { padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
     .hero-select-grid, .arena-grid { grid-template-columns: 1fr 1fr; }
+    .hero-hud-card { min-width: 146px; padding: 6px 8px; }
+    .squad-mini { display: none; }
     #kipita-toast, .action-pills { display: none; }
     .hud-center { display: none; }
-    .pod-btn { min-width: 36px; height: 38px; }
+    .hud-bottom { justify-content: center; }
+    .hopper-bar { gap: 4px; padding: 4px 6px; max-width: 98vw; overflow-x: auto; }
+    .pod-btn { min-width: 36px; height: 40px; padding: 2px 3px; }
+    .pod-key { display: none; }
+    .panel { padding: 14px 14px; border-radius: 16px; }
+    .joy-zone { width: 112px; height: 112px; bottom: max(68px, calc(env(safe-area-inset-bottom) + 60px)); left: max(12px, env(safe-area-inset-left)); }
+    .joy-knob { width: 46px; height: 46px; }
+    .touch-actions { bottom: max(68px, calc(env(safe-area-inset-bottom) + 60px)); right: max(12px, env(safe-area-inset-right)); }
+  }
+  @media (max-height: 480px) {
+    .joy-zone { width: 102px; height: 102px; bottom: max(62px, calc(env(safe-area-inset-bottom) + 56px)); }
+    .touch-actions { bottom: max(62px, calc(env(safe-area-inset-bottom) + 56px)); transform: scale(0.92); transform-origin: bottom right; }
   }
 </style>
 </head>
@@ -365,6 +453,9 @@
 
     <div class="hud-right">
       <div class="stat-pill" id="hud-score">0</div>
+      <button class="icon-btn" id="btn-touch" title="Toggle Touch Controls">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+      </button>
       <button class="icon-btn" id="btn-mute" title="Toggle Sound">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>
       </button>
@@ -391,6 +482,18 @@
         <button class="action-pill" id="btn-power">⚡ PWR [Q]</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- VIRTUAL MOBILE TOUCH CONTROLS (3D FPS) -->
+<div id="touch-ui">
+  <div class="joy-zone" id="joy-move"><div class="joy-knob" id="joy-move-knob"></div></div>
+  <div class="touch-actions">
+    <button class="t-btn" id="tb-visor">VISOR</button>
+    <button class="t-btn" id="tb-power">PWR</button>
+    <button class="t-btn" id="tb-water">H₂O</button>
+    <button class="t-btn" id="tb-jump">JUMP</button>
+    <button class="t-btn" id="tb-fire">FIRE</button>
   </div>
 </div>
 
@@ -2162,8 +2265,130 @@ window.addEventListener('wheel', e => {
 
 document.addEventListener('pointerlockchange', () => {
   state.locked = document.pointerLockElement === canvas;
-  DOM.lockPrompt.classList.toggle('show', state.phase === 'playing' && !state.locked);
+  DOM.lockPrompt.classList.toggle('show', state.phase === 'playing' && !state.locked && !touchUI.enabled);
 });
+
+// ============================================================
+// MOBILE MULTI-TOUCH CONTROLLER (3D FPS)
+// ============================================================
+const isTouchCapable = () => (
+  window.matchMedia?.('(pointer: coarse)').matches ||
+  'ontouchstart' in window ||
+  navigator.maxTouchPoints > 0
+);
+const touchUI = {
+  enabled: isTouchCapable(),
+  moveId: null, moveOriginX: 0, moveOriginY: 0, moveX: 0, moveY: 0,
+  lookId: null, lookX: 0, lookY: 0,
+  firing: false,
+  el: document.getElementById('touch-ui'),
+  joyZone: document.getElementById('joy-move'),
+  joyKnob: document.getElementById('joy-move-knob'),
+  btnToggle: document.getElementById('btn-touch')
+};
+function syncTouchClasses() {
+  document.body.classList.toggle('touch-on', touchUI.enabled);
+  touchUI.el.classList.toggle('active', touchUI.enabled && state.phase === 'playing');
+  touchUI.btnToggle.classList.toggle('on', touchUI.enabled);
+  DOM.lockPrompt.classList.toggle('show', state.phase === 'playing' && !state.locked && !touchUI.enabled);
+}
+function resetTouchInputs() {
+  touchUI.moveId = null; touchUI.moveX = 0; touchUI.moveY = 0;
+  touchUI.lookId = null; touchUI.firing = false;
+  touchUI.joyKnob.style.transform = 'translate(0px, 0px)';
+  document.getElementById('tb-fire').classList.remove('pressed');
+}
+touchUI.btnToggle.addEventListener('click', () => {
+  touchUI.enabled = !touchUI.enabled;
+  if (touchUI.enabled) document.exitPointerLock?.();
+  else resetTouchInputs();
+  syncTouchClasses();
+});
+
+// Virtual Left Thumbstick (Move / Strafe)
+touchUI.joyZone.addEventListener('touchstart', e => {
+  SFX.unlock();
+  if (state.phase !== 'playing' || touchUI.moveId !== null) return;
+  e.preventDefault();
+  const t = e.changedTouches[0];
+  const rect = touchUI.joyZone.getBoundingClientRect();
+  touchUI.moveId = t.identifier;
+  touchUI.moveOriginX = rect.left + rect.width / 2;
+  touchUI.moveOriginY = rect.top + rect.height / 2;
+  updateMoveKnob(t.clientX, t.clientY);
+}, { passive: false });
+function updateMoveKnob(cx, cy) {
+  const maxR = 42;
+  let dx = cx - touchUI.moveOriginX;
+  let dy = cy - touchUI.moveOriginY;
+  const d = Math.hypot(dx, dy);
+  if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+  touchUI.joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  touchUI.moveX = Math.abs(dx / maxR) > 0.08 ? dx / maxR : 0;
+  touchUI.moveY = Math.abs(dy / maxR) > 0.08 ? dy / maxR : 0;
+}
+window.addEventListener('touchmove', e => {
+  if (state.phase !== 'playing') return;
+  for (const t of e.changedTouches) {
+    if (t.identifier === touchUI.moveId) {
+      e.preventDefault();
+      updateMoveKnob(t.clientX, t.clientY);
+    } else if (t.identifier === touchUI.lookId) {
+      e.preventDefault();
+      const dx = t.clientX - touchUI.lookX;
+      const dy = t.clientY - touchUI.lookY;
+      touchUI.lookX = t.clientX;
+      touchUI.lookY = t.clientY;
+      state.yaw -= dx * 0.0068;
+      state.pitch = THREE.MathUtils.clamp(state.pitch - dy * 0.0055, -1.1, 1.0);
+    }
+  }
+}, { passive: false });
+function endTouch(e) {
+  for (const t of e.changedTouches) {
+    if (t.identifier === touchUI.moveId) {
+      touchUI.moveId = null; touchUI.moveX = 0; touchUI.moveY = 0;
+      touchUI.joyKnob.style.transform = 'translate(0px, 0px)';
+    }
+    if (t.identifier === touchUI.lookId) {
+      touchUI.lookId = null;
+    }
+  }
+}
+window.addEventListener('touchend', endTouch, { passive: true });
+window.addEventListener('touchcancel', endTouch, { passive: true });
+
+// Canvas Touch-Drag to Look (anywhere not captured by joystick or action buttons)
+canvas.addEventListener('touchstart', e => {
+  SFX.unlock();
+  if (state.phase !== 'playing') return;
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    if (touchUI.lookId === null) {
+      touchUI.lookId = t.identifier;
+      touchUI.lookX = t.clientX;
+      touchUI.lookY = t.clientY;
+    }
+  }
+}, { passive: false });
+
+// Multi-Touch Action Buttons
+function bindHoldBtn(id, onDown, onUp) {
+  const b = document.getElementById(id);
+  b.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); SFX.unlock(); b.classList.add('pressed'); onDown(); }, { passive: false });
+  const rel = e => { e.stopPropagation(); b.classList.remove('pressed'); if (onUp) onUp(); };
+  b.addEventListener('touchend', rel, { passive: true });
+  b.addEventListener('touchcancel', rel, { passive: true });
+  b.addEventListener('mousedown', e => { e.stopPropagation(); SFX.unlock(); b.classList.add('pressed'); onDown(); });
+  b.addEventListener('mouseup', () => { b.classList.remove('pressed'); if (onUp) onUp(); });
+  b.addEventListener('mouseleave', () => { b.classList.remove('pressed'); if (onUp) onUp(); });
+}
+bindHoldBtn('tb-fire',  () => { touchUI.firing = true; }, () => { touchUI.firing = false; });
+bindHoldBtn('tb-jump',  () => { if (state.phase === 'playing' && state.onGround) { state.vy = state.hero.jumpVel; state.onGround = false; } });
+bindHoldBtn('tb-water', () => { if (state.phase === 'playing') playerWaterPod(); });
+bindHoldBtn('tb-power', () => { if (state.phase === 'playing') activatePower(); });
+bindHoldBtn('tb-visor', () => { if (state.phase === 'playing') toggleVisorAndScan(); });
+syncTouchClasses();
 
 function selectColor(c) {
   state.color = c;
@@ -2193,6 +2418,7 @@ function startMatch() {
   state.yaw = -Math.PI / 2; state.pitch = 0;
   state.hp = state.hero.hp; state.maxHp = state.hero.hp;
   state.fireCd = 0; state.waterCd = 0; state.powerCd = 0; state.invuln = 0;
+  resetTouchInputs();
 
   // Match FPS hands & shirt sleeve to the selected brother!
   const look = HERO_LOOKS[state.hero.id];
@@ -2219,19 +2445,23 @@ function startMatch() {
   DOM.result.classList.add('hidden');
   DOM.hud.classList.remove('hidden');
   DOM.crosshair.classList.remove('hidden');
-  DOM.lockPrompt.classList.toggle('show', !state.locked);
+  syncTouchClasses();
 
-  setKipita('Kipita AI', `${state.hero.name} deployed at ${state.arena.title}! Click to lock mouse, [V] for Visor Scan!`, 5.5);
-  canvas.requestPointerLock?.();
+  setKipita('Kipita AI', touchUI.enabled
+    ? `${state.hero.name} deployed! Left stick moves · Drag screen looks · Tap FIRE!`
+    : `${state.hero.name} deployed at ${state.arena.title}! Click to lock mouse, [V] for Visor Scan!`, 5.5);
+  if (!touchUI.enabled) canvas.requestPointerLock?.();
 }
 
 function pauseGame() {
   if (state.phase !== 'playing') return;
   state.phase = 'paused'; mouseDown = false;
+  resetTouchInputs();
   document.exitPointerLock?.();
   DOM.lockPrompt.classList.remove('show');
   DOM.crosshair.classList.add('hidden');
   DOM.pause.classList.remove('hidden');
+  syncTouchClasses();
 }
 
 function resumeGame() {
@@ -2239,12 +2469,13 @@ function resumeGame() {
   state.phase = 'playing';
   DOM.pause.classList.add('hidden');
   DOM.crosshair.classList.remove('hidden');
-  DOM.lockPrompt.classList.toggle('show', !state.locked);
-  canvas.requestPointerLock?.();
+  syncTouchClasses();
+  if (!touchUI.enabled) canvas.requestPointerLock?.();
 }
 
 function goToMenu() {
   state.phase = 'title'; mouseDown = false;
+  resetTouchInputs();
   document.exitPointerLock?.();
   DOM.hud.classList.add('hidden');
   DOM.pause.classList.add('hidden');
@@ -2253,6 +2484,7 @@ function goToMenu() {
   DOM.lockPrompt.classList.remove('show');
   DOM.visorFx.className = '';
   DOM.title.classList.remove('hidden');
+  syncTouchClasses();
   buildArena(ARENAS[state.selectedArenaIdx]);
   spawnTitleHeroShowcase();
   spawnEnemy3D({ c:'red', r:'grunt' });
@@ -2263,11 +2495,13 @@ function goToMenu() {
 
 function finishMatch(won) {
   state.phase = 'result'; mouseDown = false;
+  resetTouchInputs();
   document.exitPointerLock?.();
   DOM.crosshair.classList.add('hidden');
   DOM.lockPrompt.classList.remove('show');
   DOM.hud.classList.add('hidden');
   DOM.result.classList.remove('hidden');
+  syncTouchClasses();
   won ? SFX.victory() : SFX.fail();
   document.getElementById('res-kicker').textContent = won ? `${state.arena.ep} CLEARED!` : 'SQUAD DOWN!';
   document.getElementById('res-title').textContent = won ? `${state.arena.title} Saved!` : 'Regroup at Tested Lemonade';
@@ -2335,8 +2569,8 @@ function updatePlaying(dt) {
     DOM.chDot.style.background = getColorHex('prism');
   }
 
-  // Movement
-  let fwd = 0, str = 0;
+  // Movement (keyboard + virtual thumbstick)
+  let fwd = -touchUI.moveY, str = touchUI.moveX;
   if (keys.has('KeyW') || keys.has('ArrowUp')) fwd += 1;
   if (keys.has('KeyS') || keys.has('ArrowDown')) fwd -= 1;
   if (keys.has('KeyD')) str += 1;
@@ -2349,7 +2583,12 @@ function updatePlaying(dt) {
   let vx = (-sinY * fwd + cosY * str);
   let vz = (-cosY * fwd - sinY * str);
   const ml = Math.hypot(vx, vz);
-  if (ml > 0) { vx = (vx / ml) * state.hero.speed * spMult; vz = (vz / ml) * state.hero.speed * spMult; state.bobT += dt * 11; }
+  if (ml > 0) {
+    const cap = Math.min(1, ml);
+    vx = (vx / ml) * state.hero.speed * spMult * cap;
+    vz = (vz / ml) * state.hero.speed * spMult * cap;
+    state.bobT += dt * 11 * cap;
+  }
 
   state.vy -= 26 * dt;
   state.py += state.vy * dt;
@@ -2368,7 +2607,7 @@ function updatePlaying(dt) {
   viewmodel.position.set(0.36 + Math.cos(state.bobT * 0.5) * 0.012, -0.30 + Math.abs(Math.sin(state.bobT * 0.5)) * 0.014, -0.58 + state.recoil * 0.085);
   viewmodel.rotation.x = state.recoil * 0.09;
 
-  if (mouseDown) playerFire();
+  if (mouseDown || touchUI.firing) playerFire();
 
   // Tested Lemonade stand healing!
   const standD = Math.hypot(state.px - state.arena.standPos.x, state.pz - state.arena.standPos.z);
